@@ -52,7 +52,7 @@ user-invocable: false
 | `create_playback_url` | 재생 링크 | `song_ids`(200곡까지)·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
 | `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type` song·album·video·general_playlist·dj_playlist(소문자, 가수 없음), `content_id` |
 
-**ID는 모두 문자열로 넘깁니다.** `song_id`·`artist_id`·`playlist_seq`·`content_id`·`content_ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`에 숫자(`603712834`)를 넣으면 서버가 "Input should be a valid string"으로 거절합니다. 응답에 숫자로 온 ID도 `"603712834"`처럼 따옴표로 감싸 넘깁니다(2026-12-03 실측).
+**ID는 모두 문자열로 넘깁니다.** `song_id`·`artist_id`·`playlist_seq`·`content_id`·`content_ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`에 숫자(`603712834`)를 넣으면 서버가 "Input should be a valid string"으로 거절합니다. 응답에 숫자로 온 ID도 `"603712834"`처럼 따옴표로 감싸 넘깁니다(2026-12-03 확인).
 
 ## 한도와 쪽 넘기기
 
@@ -128,7 +128,7 @@ user-invocable: false
 
 링크:
 
-곡·앨범 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 실측), 표의 곡마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
+곡·앨범 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 확인), 표의 곡마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
 
 | 링크 | 꼴 |
 |---|---|

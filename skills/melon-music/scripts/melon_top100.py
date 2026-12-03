@@ -58,7 +58,7 @@ KST = ZoneInfo("Asia/Seoul")
 
 
 # 링크 꼴은 get_music_content_url(song·album)과 create_playback_url(song_ids)이 돌려준 주소와 같다.
-# 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 쓴다(2026-12-03 실측, 모두 200).
+# 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 쓴다(2026-12-03 확인).
 def song_url(song_id) -> str:
     return f"https://www.melon.com/song/detail.htm?songId={song_id}"
 

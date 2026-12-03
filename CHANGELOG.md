@@ -1,5 +1,10 @@
 # 변경 기록 — @dsh-korean/app-melon
 
+## 0.5.0 — 2026-12-03
+
+- 플러그인 상세 화면 맨 아래에 만든이와 연락처(GitHub·X·Bluesky)를 보여 줍니다.
+- 상세 설명이 가리키는 도구 정리 문서(`docs/endpoints.md`)를 함께 싣습니다.
+
 ## 0.4.0 — 2026-12-03
 
 - 패키지 이름이 `@dsh-korean/app-melon`이 되었습니다. 플러그인 id(`melon`)는 그대로라 설정이 이어집니다. README와 MIT LICENSE를 더했습니다.
