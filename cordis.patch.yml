@@ -1,0 +1,20 @@
+# Melon bundle for DSH (@lyngmn/dsh-app-melon).
+# 1. melon-mcp: connects Kakao Entertainment's remote Melon MCP server (beta)
+#    through the bundled @deepseek-ai/dsh-mcp-client. Tools appear as
+#    mcp__melon__<tool>. Lookups (charts, search, songs, albums, artists,
+#    playlists) need no credential. Account tools (likes, own playlists,
+#    listening history, DJ Mallang picks) need a Melon OAuth login that Melon
+#    grants only to approved clients, so they are not available here.
+# 2. melon: this package's Host part (keyword routing in the system prompt and
+#    the melon-music skill) and its client part (the /melon command).
+# The ids are where DSH stores settings; keep them. See docs/DETAIL.md.
+- insert:
+    - id: melon-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: melon
+        transport: streamable-http
+        url: https://mcp.melon.com/mcp
+        failOnStartupError: true
+    - id: melon
+      name: '@lyngmn/dsh-app-melon'

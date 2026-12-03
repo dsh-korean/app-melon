@@ -1,0 +1,46 @@
+{
+  "name": "@lyngmn/dsh-app-melon",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Lets the AI look up Melon charts, songs, albums, artists, and playlists during a conversation. It understands everyday words like \"what rank\" or \"new release\", and commands such as /melon:chart and /melon:artist ask Melon directly. Connects to Kakao Entertainment's Melon MCP server (beta) and offers the lookups that need no Melon login. Not an official Melon or DeepSeek plugin.",
+  "author": "LYNGMN",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "skills",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
+  "license": "MIT",
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-input-trigger"
+      ]
+    }
+  }
+}

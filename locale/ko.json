@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "멜론 차트와 곡·앨범·아티스트·플레이리스트 정보를 AI가 대화 중에 찾아 줘요. \"몇 위야\", \"신곡\" 같은 말을 알아듣고, /melon:chart·/melon:artist 같은 분야별 명령으로 바로 물어볼 수도 있어요. 카카오엔터테인먼트의 Melon MCP 서버(베타)에 연결하고, 멜론 로그인 없이 쓰는 조회 기능을 제공해요. 멜론·DeepSeek 공식 플러그인이 아니에요.",
+    "detail": "docs/DETAIL.md"
+  }
+}
