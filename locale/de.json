@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "Lässt die KI im Gespräch Melon-Charts, Titel, Alben, Künstler und Playlists nachschlagen. Versteht Alltagsfragen wie „welcher Platz“ oder „Neuerscheinungen“ sowie Befehle wie /melon:chart und /melon:artist. Verbindet sich mit dem Melon-MCP-Server von Kakao Entertainment (Beta) ohne Melon-Login. Kein offizielles Plugin von Melon oder DeepSeek.",
+    "detail": "docs/DETAIL.de.md"
+  }
+}

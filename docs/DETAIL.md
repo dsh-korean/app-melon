@@ -138,7 +138,7 @@ AI가 앨범 재생 링크를 만들어 줍니다. 링크를 누르면 멜론에
 
 플러그인을 켜면 **melon-music** 스킬이 함께 들어옵니다. AI가 스스로 불러 쓰는 스킬이라 `/` 메뉴의 "스킬" 칸에는 따로 나오지 않고, 사람이 부를 때는 위 `/melon:<분야>` 명령을 씁니다. 같은 스킬을 다른 AI 도구(Claude Code·Codex 등)에서도 쓸 수 있도록 `~/.agents/skills/melon-music`에도 이어 두었습니다.
 
-스킬은 파일 열한 개로 되어 있습니다. AI는 먼저 목차(`SKILL.md`)를 읽고, 명령이나 질문에 맞는 분야 파일만 더 읽습니다.
+스킬은 파일 열두 개로 되어 있습니다. AI는 먼저 목차(`SKILL.md`)를 읽고, 명령이나 질문에 맞는 분야 파일만 더 읽습니다.
 
 | 파일 | 담은 것 | 쓰는 도구(부르는 순서) | 답 틀 |
 |---|---|---|---|
@@ -149,10 +149,11 @@ AI가 앨범 재생 링크를 만들어 줍니다. 링크를 누르면 멜론에
 | `commands/artist.md` | 보기(인기곡·최신곡·앨범·작사·작곡·작사작곡·피처링·참여) | `search_melon_music_contents` → `get_artist_contents`(+ 한눈에 보기는 `get_music_content_details`) | 한눈에 보기(소개 · 인기곡 10곡 · 최근 앨범 5장) 또는 보기별 표와 전체 개수 |
 | `commands/new.md` | 종류(곡·앨범·영상), 지역(국내·해외), 개수 | `get_latest_music_contents` | 개수·발매 기간·가장 많이 나온 가수, 발매일이 늦은 것부터 표 |
 | `commands/genre.md` | 멜론 장르 30개 이름, `힙합` → `랩/힙합`처럼 맞추는 법, 보기(인기곡·곡·명반·플레이리스트·세부) | `get_genres` → `get_music_contents_by_genre` | 장르 목록 표, 또는 장르 이름·코드와 보기별 표(어떻게 맞췄는지 "해석:"에) |
-| `commands/playlist.md` | 추천 종류(오늘·테마), 낱말 검색, 수록곡을 볼 번호 | `get_melon_curated_playlists` 또는 `search_melon_music_contents` → `get_playlist_tracks` | 플레이리스트 표(제목·곡 수·만든 이)와 고른 것의 수록곡 20곡 |
+| `commands/playlist.md` | 추천 종류(오늘·테마), 낱말 검색, 수록곡을 볼 번호 | `get_melon_curated_playlists` 또는 `search_melon_music_contents` → `get_playlist_tracks` | 플레이리스트 표(제목에 페이지 링크·곡 수·만든 이)와 고른 것의 수록곡 20곡 |
 | `commands/plays.md` | 곡 고르기, 큰 수 읽기 쉽게 쓰기 | `search_melon_music_contents` → `get_song_streaming_report` | 지표 표: 총 재생 수·감상자 수("약 2,478만 번")와 계산한 1인당 재생·하루 평균 재생 |
 | `commands/play.md` | 종류(곡·앨범·플레이리스트·영상), 종류를 섞지 않는 규칙 | `search_melon_music_contents` → `create_playback_url` → `get_music_content_url` | 종류·발매일과 링크 표(멜론에서 재생 · 멜론 페이지) |
 | `scripts/melon_top100.py` | 차트를 만드는 기본 길(표준 라이브러리만). `--chart`·`--artist`·`--days 100`·`--range 11-20`·`--show 20`·`--quick`(재생 수·크레딧 빼고 빨리)·`--format json` | Melon 서버에 직접: 차트 네 번, 곡·앨범 상세 100개씩 한 번, 재생 통계는 곡마다 — 상세와 재생 통계를 한 묶음으로 여덟 개씩 동시에(100곡 약 3~5초) | chart.md와 같은 답 틀, `--out`이면 작업 폴더에 `멜론/YYYYMMDD-HHMM_차트-<차트>.md`·`.csv`·`.txt` 세 파일과 그 링크가 든 `파일:` 줄. `--format csv`로 csv만 찍을 수도 있음 |
+| `scripts/check_links.py` | 결과 파일(`.md`·`.csv`)의 링크가 실제로 열리는지 보는 점검(표준 라이브러리만). 기본은 링크 꼴마다 하나, `--all`이면 모두 | 멜론 웹 페이지를 직접 열기(동시에 8개) | `링크 N개 · 연 것 N개 · 깨진 것 N개`와 깨진 주소·까닭. 깨진 것이 있으면 실패로 끝나 AI가 고친 뒤 다시 돌림 |
 
 분야 파일은 모두 같은 다섯 구간(문법 · 예 · 순서 · 답 틀 · 막힐 때)으로 되어 있어, 명령이 늘어도 같은 틀로 더합니다. 답 틀은 모든 분야가 같은 뼈대를 씁니다.
 
@@ -178,7 +179,7 @@ AI가 앨범 재생 링크를 만들어 줍니다. 링크를 누르면 멜론에
 | `search_melon_music_contents` | 검색 | 100개(`limit`). 통합 검색은 종류마다 100개 | `page`. 받은 개수가 0이면 끝 |
 | `get_music_content_details` | 곡·앨범·가수 상세 | ID 200개까지 확인(곡 200개 2.6초) | 플러그인은 100개씩 묻기 |
 | `get_artist_contents` | 가수의 곡·앨범 | 100개 | `page`. 아이유 곡 203개는 3쪽에서 끝 |
-| `get_music_content_url` | 멜론 페이지 주소 | 1개 | 없음(가수 페이지는 안 됨) |
+| `get_music_content_url` | 멜론 페이지 주소 | 1개 | 없음(가수 페이지는 안 됨). 플레이리스트는 `dj_playlist` 주소만 열림 |
 | `create_playback_url` | 재생 링크 | 곡 200곡까지 한 링크(주소 약 4,300자) | 없음 |
 | `get_genres` | 장르·세부 장르 코드 | 전체(큰 장르 30개) | 없음 |
 | `get_music_contents_by_genre` | 장르별 곡·인기곡·명반·플레이리스트 | 100개, 인기곡은 50곡 | `page`. 곡은 10쪽(1,000곡)까지 |

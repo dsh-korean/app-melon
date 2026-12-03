@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "Позволяет ИИ искать чарты Melon, треки, альбомы, исполнителей и плейлисты прямо в беседе. Понимает обычные вопросы и команды /melon:chart, /melon:artist и др. Подключается к бета-серверу Melon MCP от Kakao Entertainment и даёт доступ к поиску без входа в аккаунт Melon. Не является официальным плагином Melon или DeepSeek.",
+    "detail": "docs/DETAIL.ru.md"
+  }
+}

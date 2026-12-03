@@ -45,7 +45,7 @@ SKILL.md "답하는 법"의 공통 규칙을 따릅니다.
 파일: [{md 이름}](<{md 경로}>) · [{csv 이름}](<{csv 경로}>) · [{txt 이름}](<{txt 경로}>)
 ```
 
-- "멜론 페이지" 칸: 곡 `song`, 앨범 `album`, 영상 `video`(`mv_id`), 검색으로 찾은 플레이리스트 `dj_playlist`, 멜론 추천 플레이리스트 `general_playlist`로 `get_music_content_url`을 부릅니다. 가수는 SKILL.md "링크"의 가수 상세 꼴을 씁니다.
+- "멜론 페이지" 칸: 곡 `song`, 앨범 `album`, 영상 `video`(`mv_id`), 플레이리스트는 검색·추천 모두 `dj_playlist`로 `get_music_content_url`을 부릅니다(`general_playlist` 주소는 남의 플레이리스트에서 오류 쪽으로 넘어감). 가수는 SKILL.md "링크"의 가수 상세 꼴을 씁니다.
 - 수치 줄의 둘째 칸은 곡이면 앨범 이름, 앨범·플레이리스트면 곡 수, 영상이면 길이입니다.
 
 ## 막힐 때

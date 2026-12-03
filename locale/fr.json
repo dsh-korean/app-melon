@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "Permet à l'IA de consulter les classements Melon, titres, albums, artistes et playlists au fil de la conversation. Comprend les demandes courantes et des commandes comme /melon:chart et /melon:artist. Se connecte au serveur MCP Melon de Kakao Entertainment (bêta) pour les recherches sans connexion. Ceci n'est pas un plugin officiel de Melon ou DeepSeek.",
+    "detail": "docs/DETAIL.fr.md"
+  }
+}

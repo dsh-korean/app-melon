@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "会話の中で AI が Melon のチャート、曲、アルバム、アーティスト、プレイリスト情報を調べます。「何位？」「新曲」といった日常表現を理解し、/melon:chart や /melon:artist などの分野別コマンドでも直接尋ねられます。Kakao Entertainment の Melon MCP サーバー（ベータ）に接続し、Melon ログイン不要の検索機能を提供します。Melon・DeepSeek の公式プラグインではありません。",
+    "detail": "docs/DETAIL.ja.md"
+  }
+}

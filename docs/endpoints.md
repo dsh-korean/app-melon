@@ -82,10 +82,11 @@
 
 | 인자 | 시험해서 된 값 |
 |---|---|
-| `content_type` (필수) | `song`, `album`, `video`, `dj_playlist`(검색으로 찾은 플레이리스트), `general_playlist`(멜론 추천 플레이리스트) |
+| `content_type` (필수) | `song`, `album`, `video`, `dj_playlist`(플레이리스트, 검색·추천 모두). `general_playlist`도 주소는 오지만 '내가 만든 플레이리스트' 보기(`mymusic/playlist/…`)라 추천·검색 플레이리스트는 오류 쪽(`mymusiccommon_exception`)으로 넘어감(6개 모두) |
 | `content_id` (필수) | 문자열 ID 하나 |
 
 - 가수 페이지는 이 도구에 없습니다.
+- 같은 플레이리스트 번호로 `dj_playlist` 주소(`mymusic/dj/mymusicdjplaylistview_inform.htm?plylstSeq=…`)는 200으로 열리고 제목(`og:title`)이 플레이리스트 제목과 같았습니다.
 
 ### `create_playback_url` — 재생 링크
 
@@ -133,7 +134,7 @@
 |---|---|
 | `recommend_type` (필수) | `today`, `theme` |
 
-- 플레이리스트마다 `playlist_seq`, 제목, 설명, 곡 수, 만든 이, 태그가 옵니다. 수록곡은 `get_playlist_tracks`로 따로 받습니다.
+- 플레이리스트마다 번호, 제목, 설명, 곡 수, 만든 이, 태그가 옵니다. 칸 이름은 `today`가 `playlist_seq`·`song_count`, `theme`가 `plylst_seq`·`song_cnt`로 다릅니다. 수록곡은 `get_playlist_tracks`로 따로 받습니다.
 
 ### `get_playlist_tracks` — 플레이리스트 수록곡
 

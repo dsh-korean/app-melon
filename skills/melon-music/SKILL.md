@@ -50,7 +50,7 @@ user-invocable: false
 | `get_playlist_tracks` | 플레이리스트 수록곡 | `playlist_seq`, `limit` 100, `page` |
 | `get_song_streaming_report` | 곡의 총 재생 수·감상자 수 | `song_id`, `report_type` public |
 | `create_playback_url` | 재생 링크 | `song_ids`(200곡까지)·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
-| `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type` song·album·video·general_playlist·dj_playlist(소문자, 가수 없음), `content_id` |
+| `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type` song·album·video·dj_playlist(소문자, 가수 없음). 플레이리스트는 검색·추천 모두 `dj_playlist`. `content_id` |
 
 **ID는 모두 문자열로 넘깁니다.** `song_id`·`artist_id`·`playlist_seq`·`content_id`·`content_ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`에 숫자(`603712834`)를 넣으면 서버가 "Input should be a valid string"으로 거절합니다. 응답에 숫자로 온 ID도 `"603712834"`처럼 따옴표로 감싸 넘깁니다(2026-12-03 확인).
 
@@ -128,13 +128,18 @@ user-invocable: false
 
 링크:
 
-곡·앨범 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 확인), 표의 곡마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
+곡·앨범·플레이리스트 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 확인), 표의 줄마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
+
+플레이리스트는 검색으로 찾은 것이든 멜론 추천이든 `dj_playlist` 꼴만 씁니다. `general_playlist`가 돌려주는 주소(`mymusic/playlist/…`)는 '내가 만든 플레이리스트' 보기라 남의·추천 플레이리스트에서는 오류 쪽(`mymusiccommon_exception`)으로 넘어갑니다(2026-12-03, 추천·검색 플레이리스트 6개 모두 확인).
+
+이 표에 없는 꼴의 링크를 처음 쓸 때는 도구가 준 주소라도 하나를 먼저 열어 보고, 열린 꼴만 나머지 줄에 씁니다. 결과 파일을 건네기 전에는 아래 "결과 파일"의 링크 점검을 돌립니다.
 
 | 링크 | 꼴 |
 |---|---|
 | 곡 상세 | `https://www.melon.com/song/detail.htm?songId={song_id}` |
 | 앨범 상세 | `https://www.melon.com/album/detail.htm?albumId={album_id}` |
 | 가수 상세 | `https://www.melon.com/artist/detail.htm?artistId={artist_id}` |
+| 플레이리스트 상세 | `https://www.melon.com/mymusic/dj/mymusicdjplaylistview_inform.htm?plylstSeq={playlist_seq}` |
 | 곡 재생 | `https://m2.melon.com/link/play?cid={song_id}&ctype=1&menuid=1000003249&launchedby=&t_src=unknown&t_ch=earned_mcp&t_obj=play%2Fcid%3D{song_id}%2Fctype%3D1` |
 
 여러 곡을 한 번에 재생하는 링크는 `create_playback_url`을 한 번 불러 받습니다(`song_ids`에 ID를 문자열로). 링크 글자에 `|`·`[`·`]`가 있으면 앞에 `\`를 붙여 표가 깨지지 않게 합니다.
@@ -166,7 +171,9 @@ user-invocable: false
 | 하지 않을 때 | 결과 없음 틀로 답할 때는 저장하지 않고 `파일:` 줄도 쓰지 않습니다 |
 | 못 할 때 | 파일 쓰기 도구가 없거나 작업 폴더가 없으면 저장하지 않고 `파일: 저장 못 함 — {까닭}`이라고 씁니다 |
 
-세 파일을 다 만든 뒤 답을 쓰기 전에 **`present` 도구로 세 파일을 건넵니다**: `present`(`files: [{ path: "멜론/….md", description: "링크 든 표" }, { path: "멜론/….csv", description: "엑셀·넘버스용 표, 링크 칸 포함" }, { path: "멜론/….txt", description: "주소 없는 글" }]`). DSH는 이 셋을 답 아래 파일 카드로 붙여, 누르면 미리 보고 앱으로 열 수 있게 합니다. 경로를 글자로만 적으면 카드가 생기지 않습니다. `present`가 없는 곳에서는 링크만 둡니다.
+세 파일을 다 만든 뒤 **링크를 점검합니다.** 셸을 쓸 수 있으면 스킬 폴더의 `scripts/check_links.py`에 `.md`·`.csv`를 넘겨(`python3 <스킬 폴더>/scripts/check_links.py 멜론/….md 멜론/….csv`) 링크 꼴마다 하나씩 실제로 열어 봅니다. 열리지 않거나 오류 쪽으로 넘어가거나 멜론 상세 쪽인데 제목이 없으면 깨진 것으로 알려 주고 실패로 끝납니다. 깨진 것이 있으면 그 꼴을 고쳐 두 파일을 다시 쓰고 점검을 다시 돌린 뒤에 건넵니다. 셸이 없으면 처음 쓰는 꼴의 링크 하나를 웹 읽기 도구로 열어 봅니다.
+
+점검을 통과하면 답을 쓰기 전에 **`present` 도구로 세 파일을 건넵니다**: `present`(`files: [{ path: "멜론/….md", description: "링크 든 표" }, { path: "멜론/….csv", description: "엑셀·넘버스용 표, 링크 칸 포함" }, { path: "멜론/….txt", description: "주소 없는 글" }]`). DSH는 이 셋을 답 아래 파일 카드로 붙여, 누르면 미리 보고 앱으로 열 수 있게 합니다. 경로를 글자로만 적으면 카드가 생기지 않습니다. `present`가 없는 곳에서는 링크만 둡니다.
 
 대화의 `파일:` 줄에는 세 파일을 `[이름.md](<멜론/이름.md>) · [이름.csv](<멜론/이름.csv>) · [이름.txt](<멜론/이름.txt>)`처럼 링크로 적습니다. 차트는 `scripts/melon_top100.py --out`이 세 파일을 한 번에 만들고 이 줄까지 찍어 줍니다.
 

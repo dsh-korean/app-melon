@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "让 AI 在对话中直接查询 Melon 排行榜、歌曲、专辑、艺人与歌单信息。能识别“第几名”“新歌”等日常提问，也支持通过 /melon:chart、/melon:artist 等分类命令直接查询。连接 Kakao Entertainment 的 Melon MCP 服务器（测试版），提供无需登录 Melon 账号的查询功能。非 Melon 或 DeepSeek 官方插件。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

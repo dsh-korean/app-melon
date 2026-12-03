@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Melon",
+    "description": "Permite que a IA consulte paradas da Melon, músicas, álbuns, artistas e playlists durante a conversa. Entende perguntas comuns e comandos como /melon:chart e /melon:artist. Conecta-se ao servidor MCP da Melon da Kakao Entertainment (beta) com consultas sem login na Melon. Não é um plugin oficial da Melon ou DeepSeek.",
+    "detail": "docs/DETAIL.pt.md"
+  }
+}
