@@ -8,6 +8,8 @@ DeepSeek Harness(DSH) 대화에서 멜론 차트와 곡·앨범·아티스트·�
 
 쓰는 법·명령·한도·제한 사항은 [docs/DETAIL.md](docs/DETAIL.md)에 있습니다.
 
+멜론·DeepSeek 공식 플러그인이 아니에요.
+
 ## 설치
 
 저장소를 받아 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
@@ -23,14 +25,12 @@ dsh plugin --profile desktop add link:$HOME/dsh-app-melon
 
 **이영민** (@LYNGMN)
 
-| 어디 | 주소 |
+| 서비스 | 계정 |
 |---|---|
-| GitHub | [github.com/LYNGMN](https://github.com/LYNGMN) |
+| GitHub | [@LYNGMN](https://github.com/LYNGMN) |
 | X | [@LYNGMN](https://x.com/LYNGMN) |
 | Bluesky | [@dev.youngmin.kr](https://bsky.app/profile/dev.youngmin.kr) |
 
 ## 라이선스
 
 MIT. 멜론 로고와 Melon MCP 서버는 카카오엔터테인먼트의 것입니다.
-
-멜론·DeepSeek 공식 플러그인이 아니에요.

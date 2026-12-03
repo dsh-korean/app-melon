@@ -1,6 +1,6 @@
 {
   "name": "@dsh-korean/app-melon",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Lets the AI look up Melon charts, songs, albums, artists, and playlists during a conversation. It understands everyday words like \"what rank\" or \"new release\", and commands such as /melon:chart and /melon:artist ask Melon directly. Connects to Kakao Entertainment's Melon MCP server (beta) and offers the lookups that need no Melon login. Not an official Melon or DeepSeek plugin.",
   "author": "이영민 (https://github.com/LYNGMN)",
