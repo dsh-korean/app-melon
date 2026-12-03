@@ -12,11 +12,10 @@ DeepSeek Harness(DSH) 대화에서 멜론 차트와 곡·앨범·아티스트·�
 
 ## 설치
 
-저장소를 받아 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
+GitHub에서 이 판을 DSH에 바로 받습니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다). 플러그인이 쓰는 npm 패키지도 함께 받고, 플러그인 상세 화면 **코드 소스**에 이 GitHub 주소가 보입니다.
 
 ```bash
-git clone https://github.com/dsh-korean/app-melon.git ~/dsh-app-melon
-dsh plugin --profile desktop add link:$HOME/dsh-app-melon
+dsh plugin --profile desktop add github:dsh-korean/app-melon#v0.5.3
 ```
 
 그다음 DSH를 완전히 끄고(⌘Q) 다시 켜면 플러그인 화면에 **Melon** 카드가 생깁니다.
