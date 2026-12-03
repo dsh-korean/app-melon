@@ -1,4 +1,4 @@
-# Melon bundle for DSH (@lyngmn/dsh-app-melon).
+# Melon bundle for DSH (@dsh-korean/app-melon).
 # 1. melon-mcp: connects Kakao Entertainment's remote Melon MCP server (beta)
 #    through the bundled @deepseek-ai/dsh-mcp-client. Tools appear as
 #    mcp__melon__<tool>. Lookups (charts, search, songs, albums, artists,
@@ -17,4 +17,4 @@
         url: https://mcp.melon.com/mcp
         failOnStartupError: true
     - id: melon
-      name: '@lyngmn/dsh-app-melon'
+      name: '@dsh-korean/app-melon'

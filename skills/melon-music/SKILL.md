@@ -1,11 +1,12 @@
 ---
 name: melon-music
 description: "멜론 TOP100·일간·주간·HOT 100 차트, 가수·곡 몇 위, 신곡·새 앨범, 디스코그래피, 작사·작곡·피처링 참여곡, 곡 재생 수·감상자 수, 장르별 곡, 분위기별 플레이리스트, 멜론 재생 링크를 Melon MCP 도구(mcp__melon__*)로 찾을 때 쓴다. /melon:chart·search·info·artist·new·genre·playlist·plays·play 명령의 분야별 문법과 순서, 차트를 100위까지 모으기, 표·txt 정리를 담았다."
+user-invocable: false
 ---
 
 # 멜론 음악 찾기 (melon-music)
 
-멜론의 차트·곡·앨범·아티스트·플레이리스트를 Melon MCP 도구로 찾아 답하는 순서입니다. DSH에서는 도구 이름이 `mcp__melon__<도구>`입니다. 도구가 없는 곳이나 파일로 저장할 때는 `scripts/melon_top100.py`를 씁니다.
+멜론의 차트·곡·앨범·아티스트·플레이리스트를 Melon MCP 도구로 찾아 답하는 순서입니다. DSH에서는 도구 이름이 `mcp__melon__<도구>`입니다. 차트는 셸을 쓸 수 있으면 `scripts/melon_top100.py`로 만들고(표·요약·링크·세 파일을 한 번에), 다른 분야는 도구로 직접 답합니다.
 
 ## 언제 쓰나
 
@@ -19,7 +20,7 @@ description: "멜론 TOP100·일간·주간·HOT 100 차트, 가수·곡 몇 위
 
 ## 분야별 명령
 
-`/melon:<분야>` 명령이 오면 그 분야 파일을 이 폴더에서 읽고 거기 적힌 문법·순서·답 모양대로 처리합니다. 명령 없이 같은 분야를 물어도 같은 파일을 따르면 됩니다.
+`/melon:<분야>` 명령이 오면 그 분야 파일을 이 폴더에서 읽고 거기 적힌 문법·순서·답 틀대로 처리합니다. 명령 없이 같은 분야를 물어도 같은 파일을 따르면 됩니다.
 
 | 명령 | 한국어 | 분야 | 안내 |
 |---|---|---|---|
@@ -40,16 +41,38 @@ description: "멜론 TOP100·일간·주간·HOT 100 차트, 가수·곡 몇 위
 |---|---|---|
 | `get_music_chart` | 차트 | `chart_type` TOP_100(실시간)·DAILY·WEEKLY·HOT_TRACK_LIKE·HOT_TRACK_SEARCH·HOT_TRACK_DJ·HOT_100, `start`, `size`(최대 30), HOT_100은 `hot_100_filter` D30·D100 |
 | `search_melon_music_contents` | 곡·앨범·아티스트·영상·플레이리스트 검색 | `keyword`, `content_types`, `sort_order` POP·ACC·NEW |
-| `get_music_content_details` | 곡·앨범·아티스트 상세(발매일·장르·소개), 여러 ID 한 번에 | `content_type` song·album·artist, `content_ids` |
+| `get_music_content_details` | 곡·앨범·아티스트 상세(발매일·장르·소개, 앨범은 디스크별 수록곡), 여러 ID 한 번에 | `content_type` song·album·artist, `content_ids`(100개씩) |
 | `get_artist_contents` | 아티스트의 곡·앨범 목록 | `content_type` songs·albums, `participation_type` A·F·LC·L·C, `sort_order` NEW·ALPHABET·POP |
 | `get_latest_music_contents` | 최신 발매 | `content_type` songs·albums·videos, `region` ALL·IN·OUT |
 | `get_genres` | 장르·세부 장르 코드 | `genre_code`(없으면 전체) |
 | `get_music_contents_by_genre` | 장르별 곡·인기곡·플레이리스트·명반 | `content_type` songs·popular_songs·playlists·masterpieces, `genre_code`, `sub_genre_code` |
-| `get_melon_curated_playlists` | 멜론이 고른 플레이리스트 | `recommend_type` daily·today·theme |
-| `get_playlist_tracks` | 플레이리스트 수록곡 | `playlist_seq` |
+| `get_melon_curated_playlists` | 멜론이 고른 플레이리스트 | `recommend_type` today·theme (daily는 로그인 필요) |
+| `get_playlist_tracks` | 플레이리스트 수록곡 | `playlist_seq`, `limit` 100, `page` |
 | `get_song_streaming_report` | 곡의 총 재생 수·감상자 수 | `song_id`, `report_type` public |
-| `create_playback_url` | 재생 링크 | `song_ids`·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
-| `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type`, `content_id` |
+| `create_playback_url` | 재생 링크 | `song_ids`(200곡까지)·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
+| `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type` song·album·video·general_playlist·dj_playlist(소문자, 가수 없음), `content_id` |
+
+**ID는 모두 문자열로 넘깁니다.** `song_id`·`artist_id`·`playlist_seq`·`content_id`·`content_ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`에 숫자(`603712834`)를 넣으면 서버가 "Input should be a valid string"으로 거절합니다. 응답에 숫자로 온 ID도 `"603712834"`처럼 따옴표로 감싸 넘깁니다(2026-12-03 실측).
+
+## 한도와 쪽 넘기기
+
+2026-12-03에 로그인 없이 직접 불러 잰 값입니다(서버 1.12.4). 한도를 넘는 값은 서버가 잘라 주지 않고 `validation error`로 **거절**하므로 처음부터 한도 안에서 부릅니다.
+
+| 도구 | 한 번에 | 더 받는 법 |
+|---|---|---|
+| `get_music_chart` | `size` 30까지, `start` 1~100 | `start` 1·31·61·91로 네 번. 응답의 `count`·`total`은 무시하고 받은 곡을 셈 |
+| `search_melon_music_contents` | `limit` 100까지. 통합 검색이면 종류마다 100개 | `page` 2, 3… `total`이 1,000이고 `has_more`가 거짓이어도 다음 쪽에 새 결과가 옴. **받은 개수가 0**일 때 멈춤 |
+| `get_latest_music_contents` | `limit` 100까지 | `page`. `has_more`가 거짓이어도 계속 옴. 받은 개수가 0일 때 멈춤 |
+| `get_artist_contents` | `limit` 100까지 | `page`. `total`이 전체 수(예: 아이유 곡 203) |
+| `get_music_contents_by_genre` | `limit` 100까지. `popular_songs`는 50곡까지만 | `page`. `songs`는 10쪽(1,000곡)에서 끝, `total`은 -1 |
+| `get_playlist_tracks` | `limit` 100까지 | `page`. `total`은 그 쪽에 온 곡 수일 뿐이라 전체 곡 수는 목록의 `song_count`를 씀 |
+| `get_music_content_details` | ID 200개까지 확인. 100개씩 묶어 부름 | — |
+| `create_playback_url` | 곡 200개까지 한 링크로 확인 | — |
+| `get_song_streaming_report` | 곡 1개 | 곡마다 부름 |
+
+- 세부 장르 코드는 `get_genres`(`genre_code`)가 준 것만 씁니다. 없는 코드(예: `GN0101`)는 오류 없이 무시되어 큰 장르 결과가 그대로 옵니다.
+- `get_melon_curated_playlists`의 `include_songs`는 쓰지 않습니다. 로그인 없이는 수록곡이 빈 목록으로 옵니다. 수록곡은 `get_playlist_tracks`로 받습니다.
+- 호출 한도는 공개되지 않았습니다. 460번을 연달아(동시에 50개씩, 초당 약 340번) 불러도 막히지 않았지만, 같은 것을 되풀이해 부르지 않습니다. 스크립트는 동시에 8개까지만 부릅니다.
 
 ## 상황별 순서
 
@@ -62,25 +85,118 @@ description: "멜론 TOP100·일간·주간·HOT 100 차트, 가수·곡 몇 위
 7. **장르**: `get_genres`로 코드(예: GN0100 발라드)를 확인하고 `get_music_contents_by_genre`.
 8. **분위기·상황 플레이리스트**: `search_melon_music_contents`(PLAYLIST, 짧은 낱말 예: "드라이브") 또는 `get_melon_curated_playlists` → `get_playlist_tracks`.
 9. **바로 듣기**: `create_playback_url`에 ID 하나 종류만 넣습니다. 링크를 열면 멜론에서 재생됩니다.
-10. **파일로 저장**: 아래 스크립트의 `--out`.
+10. **파일로 저장**: 모든 답은 "결과 파일"대로 `멜론/`에 `.md`·`.csv`·`.txt` 세 파일로 첫 답부터 남기고 `present`로 건넵니다. 차트는 아래 스크립트의 `--out`이 세 파일을 함께 만듭니다.
 
 ## 답하는 법
 
-- 차트를 말할 때는 **어느 차트인지와 조회 시각**을 맨 앞에 밝힙니다. 예: "멜론 실시간 TOP100, 2026-12-03 06:46 조회".
-- 차트 표는 `순위 | 곡 | 아티스트 | 변동`. 변동은 직전 대비 ▲/▼, 없으면 –.
-- 도구 결과에 없는 순위·숫자·곡은 지어내지 않습니다. 검색 결과가 여럿이면 어느 것을 골랐는지 말합니다.
-- 계정 기능(내 좋아요, 내 플레이리스트, 많이 들은 곡, 최근 들은 곡, 내가 들은 횟수, DJ말랑이 추천)을 물으면 로그인이 필요해 쓸 수 없다고 말하고, 차트·장르·플레이리스트로 대신 찾자고 제안합니다.
+모든 답은 아래 **공통 답 틀**에 분야 파일의 **답 틀**을 끼워 채웁니다. 틀 밖의 인사·되풀이·맺음말은 쓰지 않습니다. 같은 명령은 언제 물어도 같은 모양으로 나와야 합니다.
+
+```text
+### {무엇} · {조건} — 멜론 {자료 이름}
+`{조회 시각}` · {핵심 수치 1} · {핵심 수치 2} · {핵심 수치 3}
+
+{분야 파일의 표}
+
+해석: {명령 낱말을 어떻게 읽었는지 · 검색에서 무엇을 골랐는지}
+다음: `{이어 쓸 명령}` · `{이어 쓸 명령}`
+파일: [{md 이름}](<{md 경로}>) · [{csv 이름}](<{csv 경로}>) · [{txt 이름}](<{txt 경로}>)
+```
+
+| 줄 | 채우는 법 |
+|---|---|
+| 머리줄 | `###` 한 줄. 무엇을(가수·곡·차트), 어떤 조건으로(범위·보기), 어느 멜론 자료에서(실시간 TOP100, 최신 발매 등) 가져왔는지 |
+| 수치 줄 | 조회 시각(`2026-12-03 13:11 KST`, 시각을 모르면 날짜만)을 백틱으로 먼저, 그다음 핵심 수치 2~4개를 ` · `로 잇습니다. 문장으로 쓰지 않습니다 |
+| 표 | 분야 파일이 정한 열을 그 순서대로. 순위·숫자 열은 오른쪽 맞춤(`---:`) |
+| 해석 | 낱말 해석이 둘 이상 가능했거나 검색 결과가 여럿이라 하나를 골랐을 때만. 아니면 줄째 뺍니다 |
+| 다음 | 이 결과에서 바로 이어 쓸 만한 `/melon:` 명령 한두 개. 실제 이름·곡을 넣어 그대로 복사해 쓸 수 있게 |
+| 파일 | 아래 "결과 파일"대로 저장한 `.md`·`.csv`·`.txt` 세 파일을 눌러 열 수 있는 링크로(이름만 글자로, 경로는 `<…>` 안에). 저장하지 못했으면 `파일: 저장 못 함 — {까닭}` |
+
+표기 규칙:
+
+| 값 | 쓰는 법 | 예 |
+|---|---|---|
+| 날짜 | `YYYY-MM-DD` | `20261103` → `2026-11-03` |
+| 길이 | `분:초` | `191` → `3:11` |
+| 순위 변동 | 오르면 `▲n`, 내리면 `▼n`, 같으면 `–`, 전 순위가 없으면 `NEW` | `past_rank` 21, 지금 23 → `▼2` |
+| 큰 수 | 표 칸은 쉼표 숫자, 읽기 칸·수치 줄은 만 단위 | `236,250,000` / `약 2억 3,625만` |
+| 가수 | 멜론 표기 그대로(영어·한국어 병기 유지) | `RESCENE (리센느)` |
+| 빈 값 | `—` | 작사 정보 없음 → `—` |
+| 장르 | 겹친 것은 한 번씩, `·`로 | `댄스·아이돌` |
+| 링크 | 아래 "링크" 꼴에 ID만 넣음. 그 밖의 주소는 도구가 준 그대로 | `[With](https://www.melon.com/song/detail.htm?songId=603712834)` |
+| 곡·가수·앨범 이름 | 응답에 ID가 있으면 표 칸마다 상세 링크를 겁니다 | `[PULSE](…albumId=15082293)` |
+| 길이 | 곡이 있는 표의 길이 칸은 `[▶ 3:11](재생 링크)`로 그 곡 재생 링크를 겁니다 | |
+
+링크:
+
+곡·앨범 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 실측), 표의 곡마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
+
+| 링크 | 꼴 |
+|---|---|
+| 곡 상세 | `https://www.melon.com/song/detail.htm?songId={song_id}` |
+| 앨범 상세 | `https://www.melon.com/album/detail.htm?albumId={album_id}` |
+| 가수 상세 | `https://www.melon.com/artist/detail.htm?artistId={artist_id}` |
+| 곡 재생 | `https://m2.melon.com/link/play?cid={song_id}&ctype=1&menuid=1000003249&launchedby=&t_src=unknown&t_ch=earned_mcp&t_obj=play%2Fcid%3D{song_id}%2Fctype%3D1` |
+
+여러 곡을 한 번에 재생하는 링크는 `create_playback_url`을 한 번 불러 받습니다(`song_ids`에 ID를 문자열로). 링크 글자에 `|`·`[`·`]`가 있으면 앞에 `\`를 붙여 표가 깨지지 않게 합니다.
+
+결과가 없을 때의 틀:
+
+```text
+### {무엇} · {조건} — 결과 없음
+`{조회 시각}` · {어디까지 찾았는지(예: 실시간 TOP100 1~100위)}
+
+다음: `{대신 해 볼 명령}`
+```
+
+- 도구 결과에 없는 순위·숫자·곡은 지어내지 않습니다. 계산한 값(예: 1인당 재생)은 "계산"이라고 밝힙니다.
+- 계정 기능(내 좋아요, 내 플레이리스트, 많이 들은 곡, 최근 들은 곡, 내가 들은 횟수, DJ말랑이 추천)을 물으면 결과 없음 틀에 "멜론 로그인이 필요해 이 연결로는 볼 수 없음"을 쓰고, `다음:`에 차트·장르·플레이리스트 명령을 둡니다.
+
+### 결과 파일
+
+결과가 있는 답은 **묻지 않아도 첫 답부터** 결과물만 따로 **세 파일(`.md`·`.csv`·`.txt`)**로 저장해 건넵니다. 사용자가 저장하지 말라고 할 때만 만들지 않습니다.
+
+| 정할 것 | 규칙 |
+|---|---|
+| 위치 | 작업 폴더의 `멜론/` 폴더(없으면 만듦) |
+| 이름 | `YYYYMMDD-HHMM_<분야>-<조건>`에 `.md`·`.csv`·`.txt`를 붙인 세 파일. 시각은 조회 시각, 분야는 한국어 이름(차트·검색·곡정보·가수·최신발매·장르·플레이리스트·재생수·재생링크·질문), 조건은 명령 낱말을 `-`로 이은 것. 띄어쓰기와 파일 이름에 못 쓰는 글자(`/` `\` `:` `*` `?` `"` `<` `>`, 세로 막대)는 `-`로 바꾸고 40자에서 자름. 예: `멜론/20261203-1331_차트-top100-리센느.md`·`.csv`·`.txt` |
+| 같은 이름 | 덮어쓰지 않고 세 파일 모두 끝에 `-2`, `-3`을 붙임 |
+| `.md` 내용 | 답 틀 그대로(링크 포함)에서 머리줄을 `#`(한 단계 위)로 바꾸고, `다음:`·`파일:` 줄은 뺍니다. 대화에서 표를 줄였어도 파일에는 모든 줄을 넣습니다. 맨 끝에 빈 줄 하나와 출처 줄(`` 출처: 멜론 {자료 이름} · Melon MCP · `{보낸 명령 또는 질문}` ``)을 둡니다 |
+| `.csv` 내용 | 표 프로그램용. 답 틀의 표를 한 항목 한 줄로, 첫 줄은 열 이름. 이름 칸(곡·아티스트·앨범·플레이리스트) 바로 옆에 `<열> 링크` 칸을 두고 "링크" 꼴의 전체 주소를 넣으며, 재생할 수 있으면 `재생 링크` 칸도 둡니다. 가수가 여럿이면 이름은 `, `로, 주소는 띄어쓰기로 잇습니다. 숫자는 쉼표 없이, 변동은 `▲n`·`▼n`·`–`·`NEW`. UTF-8에 BOM을 붙이고(Excel 한글), 쉼표·따옴표가 든 칸은 큰따옴표로 감싸며, `=` `+` `-` `@`로 시작하는 글자 칸은 앞에 `'`를 붙입니다. 요약·출처 줄은 넣지 않습니다 |
+| `.txt` 내용 | 메모장·문자로 옮기는 날 글. **주소를 넣지 않고** 마크다운 기호(`#`, 표 막대, `[ ](…)`, 백틱)도 쓰지 않습니다. 첫 줄 `멜론 {무엇} · {조건}`, 둘째 줄 `조회 {조회 시각} · {N}개 · 출처 Melon MCP ({명령})`, 그다음 수치 줄, `[요약]` 줄들, `[목록]`(차트는 `[곡]`)에서 항목마다 한 덩어리: 첫 줄 `번호. 이름 — 가수  (변동)`, 아래 줄은 다섯 칸 들여 `열 이름 값`을 ` · `로 잇습니다 |
+| 하지 않을 때 | 결과 없음 틀로 답할 때는 저장하지 않고 `파일:` 줄도 쓰지 않습니다 |
+| 못 할 때 | 파일 쓰기 도구가 없거나 작업 폴더가 없으면 저장하지 않고 `파일: 저장 못 함 — {까닭}`이라고 씁니다 |
+
+세 파일을 다 만든 뒤 답을 쓰기 전에 **`present` 도구로 세 파일을 건넵니다**: `present`(`files: [{ path: "멜론/….md", description: "링크 든 표" }, { path: "멜론/….csv", description: "엑셀·넘버스용 표, 링크 칸 포함" }, { path: "멜론/….txt", description: "주소 없는 글" }]`). DSH는 이 셋을 답 아래 파일 카드로 붙여, 누르면 미리 보고 앱으로 열 수 있게 합니다. 경로를 글자로만 적으면 카드가 생기지 않습니다. `present`가 없는 곳에서는 링크만 둡니다.
+
+대화의 `파일:` 줄에는 세 파일을 `[이름.md](<멜론/이름.md>) · [이름.csv](<멜론/이름.csv>) · [이름.txt](<멜론/이름.txt>)`처럼 링크로 적습니다. 차트는 `scripts/melon_top100.py --out`이 세 파일을 한 번에 만들고 이 줄까지 찍어 줍니다.
+
+`.csv` 예(차트, 열 이름과 한 곡):
+
+```csv
+순위,변동,지난 순위,곡,곡 링크,아티스트,아티스트 링크,앨범,앨범 링크,종류,발매일,장르,길이,재생 링크,누적 재생,감상자,작사,작곡,편곡
+3,–,3,With,https://www.melon.com/song/detail.htm?songId=603712834,RESCENE (리센느),https://www.melon.com/artist/detail.htm?artistId=3709231,PULSE,https://www.melon.com/album/detail.htm?albumId=15082293,EP,2026-11-03,댄스·아이돌,3:11,https://m2.melon.com/link/play?cid=603712834&…,24780926,1046650,…,…,…
+```
+
+`.txt` 예(차트 한 곡):
+
+```txt
+  3. With — RESCENE (리센느)  (–, 지난 3위)
+     앨범 PULSE (EP) · 발매 2026-11-03 · 장르 댄스·아이돌 · 길이 3:11
+     누적 재생 24,780,926회 · 감상자 1,046,650명
+     작사 … / 작곡 … / 편곡 …
+```
 
 ## 스크립트
 
-Melon 도구가 없는 곳이거나 결과를 파일로 남길 때 씁니다. 파이썬 표준 라이브러리만 씁니다.
+차트 명령(`/melon:chart`)의 기본 길입니다. 셸을 쓸 수 있으면 이 스크립트가 차트 네 번, 곡 상세 100곡씩, 앨범 상세 100장씩, 재생 통계 곡마다를 한 일꾼 무리(동시에 8개)로 불러 표·요약·링크를 정확히 만들고 세 파일을 저장합니다. 100곡이면 3~5초입니다(2026-12-03 측정). 파이썬 표준 라이브러리만 씁니다.
 
 ```bash
-python3 scripts/melon_top100.py                       # 실시간 TOP100 표
+python3 scripts/melon_top100.py                       # 실시간 TOP100 답 틀(요약 + 12칸 표, 링크 포함)
+python3 scripts/melon_top100.py --out                 # 대화용 답(1~20위) + 멜론/YYYYMMDD-HHMM_차트-top100.md·.csv·.txt(100곡 전부)
 python3 scripts/melon_top100.py --chart HOT_100       # 발매 30일 이내 곡 차트
-python3 scripts/melon_top100.py --artist 태연          # 그 가수 곡만
-python3 scripts/melon_top100.py --out                 # YYYYMMDD_멜론-TOP100.txt 저장
-python3 scripts/melon_top100.py --format json         # 기계용
+python3 scripts/melon_top100.py --artist 태연 --out    # 그 가수 곡만, 세 파일
+python3 scripts/melon_top100.py --quick               # 작사·작곡·앨범 종류·재생 수 없이 빠르게
+python3 scripts/melon_top100.py --format json         # 기계용(상세 칸 포함)
 ```
 
 `--chart`는 TOP_100·DAILY·WEEKLY·HOT_TRACK_LIKE·HOT_TRACK_SEARCH·HOT_TRACK_DJ·HOT_100입니다. 스크립트를 고치면 `python3 -m unittest discover -s tests`를 돌립니다.
@@ -88,13 +204,13 @@ python3 scripts/melon_top100.py --format json         # 기계용
 ## 제한 사항
 
 - **수량·크기**: 차트는 한 번에 30곡까지 옵니다. 응답 머리의 `count: 100`은 실제 곡 수가 아니므로 받은 곡을 세고, 100위까지는 네 번 부릅니다. 검색·목록은 `limit` 최대 100입니다.
-- **호출 제한**: 공개된 호출 한도는 없습니다. 같은 차트를 짧은 시간에 되풀이해 부르지 말고 한 번 받은 결과를 씁니다.
+- **호출 제한**: 공개된 호출 한도는 없습니다. 2026-12-03 시험에서 460번 연속 호출도 막히지 않았습니다. 그래도 같은 것을 되풀이해 부르지 않습니다. 같은 차트를 짧은 시간에 되풀이해 부르지 말고 한 번 받은 결과를 씁니다.
 - **로그인·권한**: 조회 도구 12개는 로그인 없이 씁니다. 계정 도구 6개는 멜론 OAuth가 필요하고 멜론이 승인한 앱에만 열려 있어 401로 거절됩니다.
 - **데이터 시점**: 실시간 TOP100은 매시간, 일간·주간 차트는 집계 주기마다 바뀝니다. 재생 수도 계속 늘어납니다. 답에는 조회 시각을 붙입니다.
 - **안 되는 기능**: 앨범 순위 차트, 과거 날짜의 차트, 가사, 곡 재생 자체(링크만 줌), 계정 기능.
 - **서비스 상태**: Melon MCP 서버는 베타라 도구 이름·값·응답 형식이 예고 없이 바뀔 수 있습니다.
 - **비용**: 들지 않습니다. 재생 링크로 곡 전체를 들으려면 멜론 이용권이 필요할 수 있습니다.
-- **개인정보·저장**: 질문 속 검색어와 ID만 멜론 서버로 갑니다. 스크립트 `--out`은 작업 폴더에 txt를 남깁니다.
+- **개인정보·저장**: 질문 속 검색어와 ID만 멜론 서버로 갑니다. 답마다 작업 폴더 `멜론/`에 결과 `.md`·`.csv`·`.txt` 세 파일을 남깁다.
 - **지역·언어**: 멜론은 국내 서비스라 국내 차트·정보 위주입니다. 해외 가수는 영어 이름으로 다시 검색하면 잘 찾습니다.
 - **네트워크**: 인터넷이 필요합니다. 연결이 끊기면 도구와 스크립트가 오류를 돌려줍니다.
 

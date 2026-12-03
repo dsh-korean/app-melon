@@ -1,5 +1,5 @@
 /**
- * Host half of @lyngmn/dsh-app-melon.
+ * Host half of @dsh-korean/app-melon.
  *
  * The Melon tools themselves come from the bundled dsh-mcp-client entry in
  * cordis.patch.yml. This part adds what that client cannot: keyword routing in

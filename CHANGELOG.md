@@ -1,5 +1,9 @@
 # 변경 기록 — @dsh-korean/app-melon
 
+## 0.4.0 — 2026-12-03
+
+- 패키지 이름이 `@dsh-korean/app-melon`이 되었습니다. 플러그인 id(`melon`)는 그대로라 설정이 이어집니다. README와 MIT LICENSE를 더했습니다.
+
 ## 0.3.0 — 2026-12-03
 
 - `/melon` 뒤에 분야를 붙이는 하위 명령 열 개: `chart`, `search`, `info`, `artist`, `new`, `genre`, `playlist`, `plays`, `play`, `ask`. `/멜론:차트`처럼 한국어 이름도 됩니다.
