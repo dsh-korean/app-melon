@@ -21,9 +21,16 @@ dsh plugin --profile desktop add link:$HOME/dsh-app-melon
 
 그다음 DSH를 완전히 끄고(⌘Q) 다시 켜면 플러그인 화면에 **Melon** 카드가 생깁니다.
 
-## 만든이
+## DSH Korean
 
-**이영민** (@LYNGMN)
+| 서비스 | 계정 |
+|---|---|
+| GitHub | [@dsh-korean](https://github.com/dsh-korean) |
+| Discord | |
+
+## 제작자
+
+**이영민** (李榮敏)
 
 | 서비스 | 계정 |
 |---|---|
