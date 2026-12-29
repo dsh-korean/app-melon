@@ -12,8 +12,8 @@ Ceci n'est pas un plugin officiel de Melon ou DeepSeek.
 
 ## Limites
 
-- **Quantité et taille** : Jusqu'à 30 titres par appel de classement (`size`), 100 résultats par page de recherche et 200 ID pour détails/liens ([détails](endpoints.md)).
-- **Limitation de débit** : Aucune limite publiée ; le script plafonne à 8 requêtes simultanées.
+- **Quantité et taille** : Jusqu'à 30 titres par appel de classement, 100 résultats par page de recherche et 200 ID pour détails/liens ([détails](endpoints.md)).
+- **Limitation de débit** : Aucune limite publiée, mais une centaine d'appels en quelques secondes sont bloqués un court instant. Le script envoie au plus 4 requêtes à la fois et, en cas de blocage, attend puis réessaie.
 - **Connexion et droits** : Lecture seule sans connexion ; les fonctions liées à un compte Melon personnel ne sont pas accessibles.
 - **Fraîcheur des données** : TOP 100 horaire, classements quotidiens/hebdomadaires selon Melon.
 - **Fonctions non prises en charge** : Classements d'albums, archives datées, paroles, lecture audio directe dans DSH et outils de compte.

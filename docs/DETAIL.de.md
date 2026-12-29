@@ -12,8 +12,8 @@ Kein offizielles Plugin von Melon oder DeepSeek.
 
 ## Einschränkungen
 
-- **Menge & Größe**: Bis zu 30 Titel pro Chart-Abruf (`size`), 100 Treffer pro Suchseite und bis zu 200 IDs für Details/Links ([Endpunkte](endpoints.md)).
-- **Abruf-Limits**: Kein veröffentlichtes Limit; das Skript begrenzt auf 8 gleichzeitige Anfragen.
+- **Menge & Größe**: Bis zu 30 Titel pro Chart-Abruf, 100 Treffer pro Suchseite und bis zu 200 IDs für Details/Links ([Endpunkte](endpoints.md)).
+- **Abruf-Limits**: Kein veröffentlichtes Limit, aber etwa 100 Abrufe in wenigen Sekunden werden kurz blockiert. Das Skript stellt höchstens 4 Anfragen gleichzeitig, wartet bei einer Blockade und versucht es erneut.
 - **Anmeldung & Rechte**: Nur-Lese-Abfragen ohne Login; persönliche Kontofunktionen sind ausgeschlossen.
 - **Datenaktualität**: Echtzeit-TOP100 stündlich, Tages-/Wochencharts nach Melon-Zyklus.
 - **Nicht unterstützt**: Album-Charts, historische Charts, Liedtexte, direkte Audiowiedergabe in DSH und Kontodaten.

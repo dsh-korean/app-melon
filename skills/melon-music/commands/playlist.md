@@ -10,7 +10,7 @@
 
 | 칸 | 쓸 수 있는 값 | 없으면 |
 |---|---|---|
-| 추천 종류 | `오늘`·`today` → today / `테마`·`theme` → theme | 오늘 |
+| 추천 종류 | `오늘`·`today` → curated_today / `테마`·`theme` → curated_theme | 오늘 |
 | 낱말 | 추천 종류가 아닌 낱말(예: 드라이브, 운동, 비 오는 날) → 플레이리스트 검색 | 없음 |
 | 번호(맨 끝) | 목록에서 수록곡을 볼 플레이리스트 순번(1부터) | 1 |
 
@@ -25,10 +25,9 @@
 
 ## 순서
 
-1. 추천 종류면 `get_melon_curated_playlists`(`recommend_type`)를 부릅니다. 오늘 목록은 `playlist_seq`·`song_count`로, 테마 목록은 `plylst_seq`·`song_cnt`로 칸 이름이 달리 옵니다(2026-12-03 확인). 둘 다 같은 번호·곡 수로 읽습니다. 목록만 보여 주고, 사용자가 번호를 줬으면 그 플레이리스트를 `get_playlist_tracks`(`playlist_seq`)로 엽니다.
-2. 낱말이면 `search_melon_music_contents`(`keyword` 낱말, `content_types` PLAYLIST, `limit` 5)를 부릅니다. 긴 문장보다 짧은 낱말이 잘 찾히므로 결과가 없으면 핵심 낱말 하나로 다시 찾습니다.
-3. 고른 플레이리스트(번호, 없으면 1)를 `get_playlist_tracks`(`limit` 100)로 엽니다. 목록의 `song_count`(테마는 `song_cnt`)가 100보다 많으면 `page` 2·3…으로 이어 받습니다. 응답의 `total`은 그 쪽에 온 곡 수일 뿐이라 전체 곡 수는 `song_count`로 밝힙니다. 수록곡은 대화에 20곡까지, 파일에는 모두 넣습니다.
-4. 추천 목록에 수록곡을 붙이는 `include_songs`는 쓰지 않습니다(로그인 없이는 빈 목록).
+1. 추천 종류면 `list_melon_music`(`list_type` curated_today·curated_theme)을 부릅니다. 목록만 보여 주고, 사용자가 번호를 줬으면 그 플레이리스트를 `get_melon_details`(`detail_type` dj_playlist_tracks, `ids` [`playlist_seq`])로 엽니다.
+2. 낱말이면 `search_melon`(`keyword` 낱말, `content_types` playlist, `limit` 5)을 부릅니다. 긴 문장보다 짧은 낱말이 잘 찾히므로 결과가 없으면 핵심 낱말 하나로 다시 찾습니다.
+3. 고른 플레이리스트(번호, 없으면 1)를 `get_melon_details`(dj_playlist_tracks, `limit` 100)로 엽니다. 목록의 `song_count`가 100보다 많으면 `page` 2·3…으로 이어 받습니다. 응답의 `total`은 그 쪽에 온 곡 수일 뿐이라 전체 곡 수는 `song_count`로 밝힙니다. 수록곡은 대화에 20곡까지, 파일에는 모두 넣습니다.
 
 ## 답 틀
 
@@ -51,11 +50,11 @@ SKILL.md "답하는 법"의 공통 규칙을 따릅니다.
 ```
 
 - 추천 목록만 볼 때(번호를 주지 않은 추천 종류)는 수록곡 부분과 수치 줄의 "열어 본 것"을 뺍니다.
-- 플레이리스트 링크는 SKILL.md "링크"의 플레이리스트 상세 꼴(`dj_playlist`)에 번호만 넣습니다. 검색·추천 모두 같은 꼴이고, `general_playlist` 주소는 쓰지 않습니다. csv에는 `플레이리스트 링크` 칸으로 넣습니다.
+- 플레이리스트 링크는 SKILL.md "링크"의 플레이리스트 상세 꼴(`dj_playlist_tracks`의 `melon_url`과 같음)에 번호만 넣습니다. 검색·추천 모두 같은 꼴이고, `user_playlist_tracks` 주소는 쓰지 않습니다. csv에는 `플레이리스트 링크` 칸으로 넣습니다.
 - 태그는 `#` 없이 셋까지 `·`로 잇습니다. 설명은 표에 넣지 않습니다.
 
 ## 막힐 때
 
 - 내가 만든 플레이리스트와 좋아요한 플레이리스트는 로그인이 필요해 볼 수 없습니다.
-- 데일리 픽(`recommend_type` daily)도 로그인이 필요해(2026-12-03 시험에서 401) 볼 수 없습니다. "데일리"라고 하면 그렇게 말하고 `오늘`·`테마` 추천을 보여 줍니다.
+- 데일리 픽도 로그인이 필요해 볼 수 없습니다. "데일리"라고 하면 그렇게 말하고 `오늘`·`테마` 추천을 보여 줍니다.
 - 서버가 응답 없이 끊기면 같은 호출을 한 번 더 합니다.

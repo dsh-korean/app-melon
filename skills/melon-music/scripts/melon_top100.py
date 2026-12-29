@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """멜론 차트 조회 → 마크다운 표 / 링크 든 csv / 주소 없는 txt / JSON (melon-music 스킬 스크립트).
 
-Melon MCP(https://mcp.melon.com/mcp)의 get_music_chart 도구를 호출한다.
+Melon MCP(https://mcp.melon.com/mcp)의 list_melon_music 도구를 호출한다.
 외부 패키지 없이 파이썬 표준 라이브러리만 쓴다.
 
     python3 scripts/melon_top100.py                    # 답 틀(요약 + 곡·가수·앨범·재생 링크 표)
@@ -9,7 +9,8 @@ Melon MCP(https://mcp.melon.com/mcp)의 get_music_chart 도구를 호출한다.
     python3 scripts/melon_top100.py --artist 태연       # 아티스트 곡만
     python3 scripts/melon_top100.py --format csv       # 표 프로그램용
     python3 scripts/melon_top100.py --format json      # 기계용
-    python3 scripts/melon_top100.py --chart HOT_100    # 발매 30일 이내 곡 차트
+    python3 scripts/melon_top100.py --chart hot100     # 발매 30일 이내 곡 차트
+    python3 scripts/melon_top100.py --chart year --year 2015  # 2015년 연간 차트
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ import json
 import os
 import re
 import sys
+import threading
+import time
+import urllib.error
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -29,36 +33,42 @@ from zoneinfo import ZoneInfo
 
 ENDPOINT = "https://mcp.melon.com/mcp"
 # 서버가 User-Agent 없는 요청을 403으로 거절한다(2026-12-02 확인).
-USER_AGENT = "dsh-app-melon/0.3.0 (melon-music skill)"
-# 한 번에 30곡까지만 온다. 응답 머리의 count 100은 실제 곡 수가 아니므로
-# 머리를 보고 멈추지 않고 100위까지 네 번 모두 부른다(2026-12-03 확인).
-CHART_STARTS = (1, 31, 61, 91)
-# 화면 이름과 /melon:chart 낱말(commands/chart.md와 같음).
+USER_AGENT = "dsh-app-melon/0.7.0 (melon-music skill)"
+# 차트는 limit을 100으로 넣어도 한 쪽에 30곡만 온다. 4쪽이 91~100위다(2026-12-29 확인).
+CHART_PAGES = (1, 2, 3, 4)
+PAGE_SIZE = 30
+# /melon:chart 낱말(commands/chart.md와 같음) → list_melon_music의 list_type.
+LIST_TYPES = {
+    "top100": "chart_top100",
+    "daily": "chart_daily",
+    "weekly": "chart_weekly",
+    "hot100": "chart_hot100_30d",
+    "hot100 100일": "chart_hot100_100d",
+    "like": "chart_hottrack_likes",
+    "search": "chart_hottrack_search",
+    "dj": "chart_hottrack_dj",
+    "year": "chart_year",
+    "decade": "chart_decade",
+}
 CHART_NAMES = {
-    "TOP_100": "실시간 TOP100",
-    "DAILY": "일간",
-    "WEEKLY": "주간",
-    "HOT_TRACK_LIKE": "핫트랙 좋아요",
-    "HOT_TRACK_SEARCH": "핫트랙 검색",
-    "HOT_TRACK_DJ": "핫트랙 DJ",
-    "HOT_100": "HOT 100(발매 30일)",
-    "HOT_100_D100": "HOT 100(발매 100일)",
+    "top100": "실시간 TOP100",
+    "daily": "일간",
+    "weekly": "주간",
+    "hot100": "HOT 100(발매 30일)",
+    "hot100 100일": "HOT 100(발매 100일)",
+    "like": "핫트랙 좋아요",
+    "search": "핫트랙 검색",
+    "dj": "핫트랙 DJ",
+    "year": "연간",
+    "decade": "연대",
 }
-CHART_WORDS = {
-    "TOP_100": "top100",
-    "DAILY": "daily",
-    "WEEKLY": "weekly",
-    "HOT_TRACK_LIKE": "like",
-    "HOT_TRACK_SEARCH": "search",
-    "HOT_TRACK_DJ": "dj",
-    "HOT_100": "hot100",
-    "HOT_100_D100": "hot100 100일",
-}
+# 순위 변동을 알 수 있는 차트. 핫트랙은 모든 곡이 NEW로 오고 연간·연대는 변동이 없다(2026-12-29 확인).
+MOVING = {"top100", "daily", "weekly", "hot100", "hot100 100일"}
 KST = ZoneInfo("Asia/Seoul")
 
 
-# 링크 꼴은 get_music_content_url(song·album)과 create_playback_url(song_ids)이 돌려준 주소와 같다.
-# 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 쓴다(2026-12-03 확인).
+# 링크 꼴은 get_melon_details의 melon_url(song·album)과 play_on_melon(song_ids)이 돌려준 주소와 같다.
+# 가수는 melon_url이 소식 쪽(timeline.htm)이라 상세 쪽 꼴을 쓴다. 둘 다 열린다(2026-12-29 확인).
 def song_url(song_id) -> str:
     return f"https://www.melon.com/song/detail.htm?songId={song_id}"
 
@@ -101,91 +111,107 @@ def rpc(payload: dict, timeout: int = 30) -> dict:
     raise RuntimeError(f"SSE 데이터 프레임이 없습니다: {body[:200]}")
 
 
-def parse_page(text: str) -> dict[int, dict]:
-    """응답 1페이지를 {순위: 항목}으로 바꾼다.
+class Patient:
+    """호출이 몰려 429가 오면 모든 일꾼이 함께 쉬었다가 다시 부른다.
 
-    응답은 JSON도 파이썬 literal도 아닌 repr 형태라(json.loads/eval 모두 깨짐),
-    정규식으로 필요한 필드만 뽑는다.
-
-    주의: 'current_rank' 기준으로 자르면 순위와 곡이 한 칸씩 밀린다.
-    각 곡의 모든 필드가 함께 들어오도록 반드시 'song_id' 기준으로 자른다.
+    짧은 사이에 100번쯤 부르면 막힌다(2026-12-29 확인). 처음 막힌 때부터 limit초가 지나면 그만둔다.
     """
+
+    def __init__(self, call, wait: float = 3.0, limit: float = 45.0, sleep=time.sleep, clock=time.monotonic):
+        self.call, self.wait, self.limit, self.sleep, self.clock = call, wait, limit, sleep, clock
+        self.lock = threading.Lock()
+        self.resume = 0.0
+        self.blocked_at: float | None = None
+
+    def __call__(self, payload: dict) -> dict:
+        while True:
+            pause = self.resume - self.clock()
+            if pause > 0:
+                self.sleep(pause)
+            try:
+                return self.call(payload)
+            except urllib.error.HTTPError as error:
+                if error.code != 429:
+                    raise
+                with self.lock:
+                    now = self.clock()
+                    if self.blocked_at is None:
+                        self.blocked_at = now
+                    if now + self.wait - self.blocked_at > self.limit:
+                        raise
+                    self.resume = max(self.resume, now + self.wait)
+
+
+def call_tool(call, name: str, arguments: dict) -> dict:
+    """도구를 불러 structuredContent를 돌려준다. 멜론이 오류라고 답하면 그 글로 알린다."""
+    result = call({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})["result"]
+    if result.get("isError"):
+        raise RuntimeError(result["content"][0]["text"])
+    return result["structuredContent"]
+
+
+def day(text: str | None) -> str:
+    return f"{text[:4]}-{text[4:6]}-{text[6:]}" if text and len(text) == 8 else ""
+
+
+def names(people: list[dict] | None) -> list[str]:
+    return [person["artist_name"] for person in people or []]
+
+
+def movement(song: dict, chart: str) -> tuple[str, int | None]:
+    """(변동 표시, 지난 순위). rank_change는 "+2"(오름)·"-1"(내림)·"NEW"이고, 순위가 그대로면 칸이 없다."""
+    if chart not in MOVING:
+        return "—", None
+    change = song.get("rank_change")
+    if not change:
+        return "–", song["rank"]
+    if change == "NEW":
+        return "NEW", None
+    steps = int(change)
+    return (f"▲{steps}" if steps > 0 else f"▼{-steps}"), song["rank"] + steps
+
+
+def parse_page(page: dict, chart: str = "top100") -> dict[int, dict]:
+    """차트 한 쪽(structuredContent)을 {순위: 항목}으로 바꾼다. 길이는 차트에 없어 곡 상세에서 받는다."""
     rows: dict[int, dict] = {}
-    for chunk in text.split("'song_id':")[1:]:
-        rank_match = re.search(r"'current_rank':'(\d+)'", chunk)
-        if not rank_match:
-            continue
-        rank = int(rank_match.group(1))
-        song_id = re.match(r"(\d+)", chunk)
-        name = re.search(r"'song_name':'(.*?)','issue_date'", chunk)
-        issued = re.search(r"'issue_date':'(\d{8})'", chunk)
-        playtime = re.search(r"'playtime':(\d+)", chunk)
-        artists = re.findall(r"'artist_id':(\d+),'artist_name':'(.*?)'\}", chunk.split("'album':")[0])
-        album = re.search(r"'album':\{'album_id':(\d+),'album_name':'(.*?)'\}", chunk)
-        genres = re.search(r"'genres':\[(.*?)\],'rank'", chunk)
-        past = re.search(r"'past_rank':'(\d+)'", chunk)
-        kind = re.search(r"'rank_type':'([A-Z]+)'", chunk)
-        day = issued.group(1) if issued else ""
-        rows[rank] = {
-            "rank": rank,
-            "song_id": song_id.group(1) if song_id else "",
-            "title": name.group(1) if name else "",
-            "artists": [artist for _, artist in artists],
-            "artist_ids": [artist_id for artist_id, _ in artists],
-            "album": album.group(2) if album else "",
-            "album_id": album.group(1) if album else "",
-            "issue_date": f"{day[:4]}-{day[4:6]}-{day[6:]}" if day else "",
-            "playtime": int(playtime.group(1)) if playtime else None,
-            "genres": unique(re.findall(r"'name':'([^']*)'", genres.group(1))) if genres else [],
-            "prev": int(past.group(1)) if past else None,
-            "change": kind.group(1) if kind else "NONE",
+    for song in page.get("songs", []):
+        artists = song.get("artists") or []
+        album = song.get("album") or {}
+        move, previous = movement(song, chart)
+        rows[song["rank"]] = {
+            "rank": song["rank"],
+            "song_id": str(song["song_id"]),
+            "title": song.get("song_name") or "",
+            "artists": names(artists),
+            "artist_ids": [str(artist["artist_id"]) for artist in artists],
+            "album": album.get("album_name") or "",
+            "album_id": str(album.get("album_id") or ""),
+            "issue_date": day(song.get("issue_date")),
+            "playtime": None,
+            "genres": unique(name for name in (song.get("genres") or "").split(", ") if name),
+            "prev": previous,
+            "move": move,
         }
     return rows
 
 
-def fetch_chart(
-    chart: str = "TOP_100", size: int = 30, starts=CHART_STARTS, call=rpc, meta: dict | None = None, days: int | None = None
-) -> list[dict]:
+def fetch_chart(chart: str = "top100", pages=CHART_PAGES, call=rpc, meta: dict | None = None, year: int | None = None) -> list[dict]:
     """100위까지 받는다. meta를 넘기면 응답의 chart_url을 담아 준다."""
     rows: dict[int, dict] = {}
-    for start in starts:
-        message = call(
-            {
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "tools/call",
-                "params": {
-                    "name": "get_music_chart",
-                    "arguments": {
-                        "chart_type": chart,
-                        "start": start,
-                        "size": size,
-                        **({"hot_100_filter": f"D{days}"} if chart == "HOT_100" and days else {}),
-                    },
-                },
-            }
-        )
-        text = message["result"]["content"][0]["text"]
-        rows.update(parse_page(text))
-        link = re.search(r"'chart_url':'([^']+)'", text)
-        if meta is not None and link:
-            meta["chart_url"] = link.group(1)
+    for number in pages:
+        page = call_tool(call, "list_melon_music", {
+            "list_type": LIST_TYPES[chart], "page": number, "limit": PAGE_SIZE, **({"year": year} if year else {}),
+        })
+        rows.update(parse_page(page, chart))
+        if meta is not None and page.get("chart_url"):
+            meta["chart_url"] = page["chart_url"]
     if not rows:
         raise RuntimeError("차트 응답이 비어 있습니다.")
     return [rows[rank] for rank in sorted(rows)]
 
 
 def delta(row: dict) -> str:
-    previous = row["prev"]
-    if row["change"] == "NEW" or previous == 0:
-        return "NEW"
-    if previous is None or row["change"] == "NONE":
-        return "–"
-    if row["change"] == "UP":
-        return f"▲{previous - row['rank']}"
-    if row["change"] == "DOWN":
-        return f"▼{row['rank'] - previous}"
-    return "–"
+    return row["move"]
 
 
 def filter_artist(rows: list[dict], artist: str) -> list[dict]:
@@ -197,30 +223,17 @@ def unique(items) -> list:
     return list(dict.fromkeys(items))
 
 
-def unquote(name: str) -> str:
-    return name.replace("\\'", "'")
-
-
-def call_tool(call, name: str, arguments: dict) -> str:
-    message = call({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
-    return message["result"]["content"][0]["text"]
-
-
-def people(section: str | None) -> list[str]:
-    return [unquote(name) for name in re.findall(r"'artist_name':'(.*?)'\}", section or "")]
-
-
-DETAIL_BATCH = 100  # 곡 상세는 200개까지 한 번에 받는 것을 확인(2026-12-03), 여유를 두고 100개씩
+DETAIL_BATCH = 100  # 곡 상세는 200개까지 한 번에 받는 것을 확인(2026-12-29), 여유를 두고 100개씩
 
 
 def batches(items: list, size: int = DETAIL_BATCH) -> list[list]:
     return [items[index:index + size] for index in range(0, len(items), size)]
 
 
-def enrich(rows: list[dict], call=rpc, workers: int = 8) -> list[dict]:
-    """곡 상세(작사·작곡·편곡), 앨범 종류, 누적 재생·감상자를 붙인다. 못 받은 칸은 비워 둔다.
+def enrich(rows: list[dict], call=rpc, workers: int = 4) -> list[dict]:
+    """곡 상세(길이, 작사·작곡·편곡), 앨범 종류, 누적 재생·감상자를 붙인다. 못 받은 칸은 비워 둔다.
 
-    상세는 100곡·100장씩 묶고, 재생 통계는 곡마다 부른다. 모두 한 일꾼 무리(동시에 workers개)에서 돈다. ID는 문자열로 넘긴다.
+    상세는 100곡·100장씩 묶고, 재생 통계는 곡마다 부른다. 막혀서 다 못 받아도 윗순위부터 남도록 순위 순서로 부른다.
     """
     for row in rows:
         row.update({"lyricists": [], "composers": [], "arrangers": [], "album_type": "", "plays": None, "listeners": None})
@@ -229,35 +242,28 @@ def enrich(rows: list[dict], call=rpc, workers: int = 8) -> list[dict]:
     album_ids = unique(row["album_id"] for row in rows if row["album_id"])
     types: dict[str, str] = {}
 
-    def details(kind: str, ids: list[str]) -> str | None:
+    def details(kind: str, ids: list[str]) -> dict:
         try:
-            return call_tool(call, "get_music_content_details", {"content_type": kind, "content_ids": ids})
+            return call_tool(call, "get_melon_details", {"detail_type": kind, "ids": ids})
         except Exception:  # noqa: BLE001 — 상세가 없어도 차트는 보여 준다
-            return None
+            return {}
 
     def songs(ids: list[str]) -> None:
-        text = details("song", ids)
-        for chunk in (text or "").split("'song':{'song_id':")[1:]:
-            song = by_song.get(re.match(r"(\d+)", chunk).group(1))
-            if song is None:
+        for song in details("song", ids).get("songs", []):
+            row = by_song.get(str(song["song_id"]))
+            if row is None:
                 continue
+            row["playtime"] = song.get("playtime")
             for key in ("lyricists", "composers", "arrangers"):
-                section = re.search(r"'%s':\[(.*?)\](?:,'|\})" % key, chunk)
-                song[key] = people(section.group(1) if section else None)
+                row[key] = names(song.get(key))
 
     def albums(ids: list[str]) -> None:
-        text = details("album", ids)
-        for album_id, kind in re.findall(r"'album':\{'album_id':(\d+),.*?'type':\{'code':'[^']*','name':'([^']*)'\}", text or ""):
-            types[album_id] = kind
+        for album in details("album", ids).get("albums", []):
+            types[str(album["album_id"])] = album.get("type") or ""
 
     def report(song_id: str) -> None:
-        try:
-            text = call_tool(call, "get_song_streaming_report", {"song_id": song_id, "report_type": "public"})
-        except Exception:  # noqa: BLE001
-            return
-        found = re.search(r"'streaming_count':(\d+),'user_count':(\d+)", text)
-        if found:
-            by_song[song_id]["plays"], by_song[song_id]["listeners"] = int(found.group(1)), int(found.group(2))
+        stats = details("song_stats", [song_id]).get("song_stats") or {}
+        by_song[song_id]["plays"], by_song[song_id]["listeners"] = stats.get("streaming_count"), stats.get("user_count")
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         jobs = [pool.submit(songs, ids) for ids in batches(song_ids)]
@@ -345,8 +351,21 @@ def summary(rows: list[dict], escape) -> list[tuple[str, str]]:
     return items
 
 
-def headline(rows: list[dict], when: datetime, chart: str, artist: str | None, chart_url: str | None, escape) -> tuple[str, str, str]:
-    name = CHART_NAMES.get(chart, chart)
+def missing(rows: list[dict]) -> str:
+    """재생 수를 물었는데 받지 못한 곡이 있으면 알리는 한 줄. --quick이면 묻지 않았으므로 빈 글."""
+    lost = [row for row in rows if "plays" in row and row["plays"] is None]
+    return f"누적 재생과 감상자를 받지 못한 {len(lost)}곡은 —로 두었습니다." if lost else ""
+
+
+def chart_name(chart: str, year: int | None = None) -> str:
+    if chart == "year":
+        return f"{year}년 연간"
+    if chart == "decade":
+        return f"{year // 10 * 10}년대"
+    return CHART_NAMES[chart]
+
+
+def headline(rows: list[dict], when: datetime, name: str, artist: str | None, escape) -> tuple[str, str, str]:
     stamp = f"{when:%Y-%m-%d %H:%M} KST"
     rises, falls, news = moves(rows)
     if artist:
@@ -369,9 +388,8 @@ def headline(rows: list[dict], when: datetime, chart: str, artist: str | None, c
     return title, stamp, " · ".join(part for part in parts if part)
 
 
-def command_of(chart: str, artist: str | None) -> str:
-    word = CHART_WORDS.get(chart, chart.lower())
-    return f"/melon:chart {word}" + (f" {artist}" if artist else "")
+def command_of(chart: str, artist: str | None, year: int | None = None) -> str:
+    return " ".join(["/melon:chart", chart, *([str(year)] if year else []), *([artist] if artist else [])])
 
 
 def table_row(row: dict) -> str:
@@ -380,7 +398,7 @@ def table_row(row: dict) -> str:
         f"[{cell(name)}]({artist_url(artist_id)})" for artist_id, name in zip(row["artist_ids"], row["artists"])
     ) or "—"
     album = f"[{cell(row['album'])}]({album_url(row['album_id'])})" if row["album_id"] else "—"
-    play = f"[▶ {length(row['playtime'])}]({play_url([row['song_id']])})"
+    play = f"[▶ {length(row['playtime']) if row['playtime'] else '재생'}]({play_url([row['song_id']])})"
     genres = "·".join(row.get("genres") or []) or "—"
     return " | ".join([
         f"| {row['rank']}", delta(row), song, artists, album, row.get("album_type") or "—", row["issue_date"] or "—",
@@ -390,14 +408,14 @@ def table_row(row: dict) -> str:
 
 def render_md(
     rows: list[dict], when: datetime, chart: str, artist: str | None = None, as_file: bool = False,
-    chart_url: str | None = None, limit: int | None = None,
+    chart_url: str | None = None, limit: int | None = None, year: int | None = None,
 ) -> str:
     """commands/chart.md 답 틀. as_file이면 결과 파일 모양(# 머리줄, 다음 줄 없음, 출처 줄).
 
     limit은 대화 답에서 표를 앞의 몇 줄만 보일 때 쓴다(전체는 파일에).
     """
-    name = CHART_NAMES.get(chart, chart)
-    title, stamp, facts = headline(rows, when, chart, artist, chart_url, cell)
+    name = chart_name(chart, year)
+    title, stamp, facts = headline(rows, when, name, artist, cell)
     links = [f"[▶ {len(rows)}곡 모두 재생]({play_url([row['song_id'] for row in rows])})"]
     if chart_url and not artist:
         links.append(f"[멜론 차트]({chart_url})")
@@ -418,23 +436,24 @@ def render_md(
     ]
     if len(shown) < len(rows):
         lines += [f"표는 {shown[0]['rank']}~{shown[-1]['rank']}위만 보였습니다. {rows[0]['rank']}~{rows[-1]['rank']}위 전체는 아래 파일에 있습니다.", ""]
+    if missing(rows):
+        lines += [missing(rows), ""]
     if as_file:
-        lines.append(f"출처: 멜론 {name} · Melon MCP · `{command_of(chart, artist)}`")
+        lines.append(f"출처: 멜론 {name} · Melon MCP · `{command_of(chart, artist, year)}`")
     elif artist:
         lines.append(f"다음: `/melon:chart hot100 100일 {artist}` · `/melon:artist {artist}`")
     else:
-        word = CHART_WORDS.get(chart, chart.lower())
         top = rows[0]["artists"][0] if rows[0]["artists"] else ""
-        lines.append(f"다음: `/melon:chart {word} {top}` · `/melon:play {rows[0]['title']} {top}`")
+        lines.append(f"다음: `{command_of(chart, top, year)}` · `/melon:play {rows[0]['title']} {top}`")
     return "\n".join(lines) + "\n"
 
 
-def render_txt(rows: list[dict], when: datetime, chart: str, artist: str | None = None, chart_url: str | None = None) -> str:
+def render_txt(rows: list[dict], when: datetime, chart: str, artist: str | None = None, year: int | None = None) -> str:
     """결과 파일의 txt 모양: 마크다운·주소 없이 곡마다 한 덩어리."""
-    title, stamp, facts = headline(rows, when, chart, artist, chart_url, lambda text: text)
+    title, stamp, facts = headline(rows, when, chart_name(chart, year), artist, lambda text: text)
     lines = [
         f"멜론 {title}",
-        f"조회 {stamp} · {len(rows)}곡 · 출처 Melon MCP ({command_of(chart, artist)})",
+        f"조회 {stamp} · {len(rows)}곡 · 출처 Melon MCP ({command_of(chart, artist, year)})",
         facts,
     ]
     items = summary(rows, lambda text: text)
@@ -443,14 +462,16 @@ def render_txt(rows: list[dict], when: datetime, chart: str, artist: str | None 
     lines += ["", "[곡]"]
     for row in rows:
         mark = delta(row)
-        where = f"{mark}" if mark == "NEW" or not row["prev"] else f"{mark}, 지난 {row['prev']}위"
+        where = "" if mark == "—" else f"  ({mark}, 지난 {row['prev']}위)" if row["prev"] else f"  ({mark})"
         kind = f" ({row['album_type']})" if row.get("album_type") else ""
         lines += [
-            f"{row['rank']:>3}. {row['title']} — {', '.join(row['artists']) or '—'}  ({where})",
+            f"{row['rank']:>3}. {row['title']} — {', '.join(row['artists']) or '—'}{where}",
             f"     앨범 {row['album'] or '—'}{kind} · 발매 {row['issue_date'] or '—'} · 장르 {'·'.join(row.get('genres') or []) or '—'} · 길이 {length(row['playtime'])}",
             f"     누적 재생 {comma(row.get('plays'))}회 · 감상자 {comma(row.get('listeners'))}명",
             f"     {credits(row, short=False)}",
         ]
+    if missing(rows):
+        lines += ["", missing(rows)]
     return "\n".join(lines) + "\n"
 
 
@@ -511,16 +532,17 @@ def file_link(path):
     return f"[{os.path.basename(shown)}](<{shown}>)"
 
 
-def default_filename(when: datetime, chart: str, artist: str | None = None, ext: str = "md") -> str:
+def default_filename(when: datetime, chart: str, artist: str | None = None, ext: str = "md", year: int | None = None) -> str:
     """SKILL.md "결과 파일" 이름: 멜론/YYYYMMDD-HHMM_차트-<차트>[-<가수>].<ext>."""
-    parts = ["차트", CHART_WORDS.get(chart, chart.lower())] + ([artist] if artist else [])
+    parts = ["차트", chart] + ([str(year)] if year else []) + ([artist] if artist else [])
     stem = re.sub(r"[\s/\\:*?\"<>|]+", "-", "-".join(parts))[:40]
     return os.path.join("멜론", f"{when:%Y%m%d-%H%M}_{stem}.{ext}")
 
 
 def main(argv: list[str] | None = None, call=rpc, now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(description="멜론 차트를 조회해 답 틀(md)·csv·txt·JSON으로 출력한다.")
-    parser.add_argument("--chart", default="TOP_100", choices=sorted(name for name in CHART_NAMES if name != "HOT_100_D100"))
+    parser.add_argument("--chart", default="top100", choices=[name for name in LIST_TYPES if name != "hot100 100일"])
+    parser.add_argument("--year", type=int, help="year(연간)·decade(연대) 차트의 해 (예: 2015, 1990)")
     parser.add_argument("--artist", help="아티스트 이름 일부로 곡만 거른다 (예: 태연)")
     parser.add_argument("--format", default="md", choices=("md", "csv", "txt", "json"))
     parser.add_argument(
@@ -529,17 +551,19 @@ def main(argv: list[str] | None = None, call=rpc, now: datetime | None = None) -
         const="auto",
         help="결과 파일 세 개(md·csv·txt)를 저장한다. 값 없이 쓰면 작업 폴더 멜론/YYYYMMDD-HHMM_차트-<차트>.md·.csv·.txt",
     )
-    parser.add_argument("--days", type=int, choices=(30, 100), help="HOT_100의 발매 기간 (30일·100일)")
+    parser.add_argument("--days", type=int, choices=(30, 100), help="hot100의 발매 기간 (30일·100일)")
     parser.add_argument("--range", help="순위 범위 (예: 10 → 1~10위, 11-20)")
     parser.add_argument("--show", type=int, default=20, help="--out일 때 대화용 표에 보일 줄 수 (전체는 파일에)")
-    parser.add_argument("--quick", action="store_true", help="작사·작곡·앨범 종류·재생 수를 받지 않는다")
-    parser.add_argument("--size", type=int, default=30, help="페이지당 곡 수 (최대 30)")
+    parser.add_argument("--quick", action="store_true", help="길이·작사·작곡·앨범 종류·재생 수를 받지 않는다")
     args = parser.parse_args(argv)
+    if (args.chart in ("year", "decade")) != (args.year is not None):
+        parser.error("--year는 --chart year·decade와 함께 씁니다.")
 
     when = now or datetime.now(KST)
     meta: dict = {}
-    rows = fetch_chart(args.chart, size=min(args.size, 30), call=call, meta=meta, days=args.days)
-    chart = args.chart if not (args.chart == "HOT_100" and args.days == 100) else "HOT_100_D100"
+    call = Patient(call)
+    chart = "hot100 100일" if args.chart == "hot100" and args.days == 100 else args.chart
+    rows = fetch_chart(chart, call=call, meta=meta, year=args.year)
     if args.range:
         bounds = [int(part) for part in re.split(r"[-~]", args.range) if part]
         low, high = (1, bounds[0]) if len(bounds) == 1 else (bounds[0], bounds[1])
@@ -548,7 +572,7 @@ def main(argv: list[str] | None = None, call=rpc, now: datetime | None = None) -
     if args.artist:
         rows = filter_artist(rows, args.artist)
         if not rows:
-            print(f"{when:%Y-%m-%d %H:%M} 기준 {chart} 안에 '{args.artist}' 곡이 없습니다.", file=sys.stderr)
+            print(f"{when:%Y-%m-%d %H:%M} 기준 {chart_name(chart, args.year)} 안에 '{args.artist}' 곡이 없습니다.", file=sys.stderr)
             return 1
     if not args.quick:
         enrich(rows, call=call)
@@ -562,11 +586,11 @@ def main(argv: list[str] | None = None, call=rpc, now: datetime | None = None) -
         print(render_csv(rows).lstrip("\ufeff"), end="")
         return 0
     if args.format == "txt" and not args.out:
-        print(render_txt(rows, when, chart, args.artist, chart_url), end="")
+        print(render_txt(rows, when, chart, args.artist, args.year), end="")
         return 0
 
     if args.out:
-        base = default_filename(when, chart, args.artist, "md") if args.out == "auto" else args.out
+        base = default_filename(when, chart, args.artist, year=args.year) if args.out == "auto" else args.out
         stem = os.path.splitext(base)[0]
         if os.path.dirname(stem):
             os.makedirs(os.path.dirname(stem), exist_ok=True)
@@ -577,17 +601,17 @@ def main(argv: list[str] | None = None, call=rpc, now: datetime | None = None) -
             serial += 1
         paths = [f"{candidate}.md", f"{candidate}.csv", f"{candidate}.txt"]
         with open(paths[0], "w", encoding="utf-8") as handle:
-            handle.write(render_md(rows, when, chart, artist=args.artist, as_file=True, chart_url=chart_url))
+            handle.write(render_md(rows, when, chart, artist=args.artist, as_file=True, chart_url=chart_url, year=args.year))
         with open(paths[1], "w", encoding="utf-8", newline="") as handle:
             handle.write(render_csv(rows))
         with open(paths[2], "w", encoding="utf-8") as handle:
-            handle.write(render_txt(rows, when, chart, args.artist, chart_url))
+            handle.write(render_txt(rows, when, chart, args.artist, args.year))
         if args.format != "json":
-            print(render_md(rows, when, chart, artist=args.artist, chart_url=chart_url, limit=args.show), end="")
+            print(render_md(rows, when, chart, artist=args.artist, chart_url=chart_url, limit=args.show, year=args.year), end="")
         print("파일: " + " · ".join(file_link(path) for path in paths))
         return 0
 
-    print(render_md(rows, when, chart, artist=args.artist, chart_url=chart_url), end="")
+    print(render_md(rows, when, chart, artist=args.artist, chart_url=chart_url, year=args.year), end="")
     return 0
 
 

@@ -13,8 +13,8 @@ No es un complemento oficial de Melon ni DeepSeek.
 
 ## Limitaciones
 
-- **Cantidad y tamaño**: Las listas devuelven hasta 30 canciones por llamada (`size`); las búsquedas admiten hasta 100 por página y los detalles/enlaces hasta 200 ID ([referencia](endpoints.md)).
-- **Límites de llamadas**: Sin límite oficial publicado; el script limita la concurrencia a 8 peticiones.
+- **Cantidad y tamaño**: Las listas devuelven hasta 30 canciones por llamada; las búsquedas admiten hasta 100 por página y los detalles/enlaces hasta 200 ID ([referencia](endpoints.md)).
+- **Límites de llamadas**: Sin límite oficial publicado, pero unas 100 llamadas en pocos segundos se bloquean por un momento. El script hace como máximo 4 a la vez y, si se bloquea, espera y vuelve a intentarlo.
 - **Inicio de sesión y permisos**: Las consultas son de solo lectura y no requieren acceso; las funciones de cuenta personal no están disponibles.
 - **Vigencia de datos**: El TOP 100 en tiempo real cambia cada hora y las listas diarias/semanales según Melon.
 - **Funciones no disponibles**: Listas de álbumes, fechas pasadas, letras, reproducción directa dentro de DSH o datos de cuenta.

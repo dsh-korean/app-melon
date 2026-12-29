@@ -12,8 +12,8 @@ Não é um plugin oficial da Melon ou DeepSeek.
 
 ## Limitações
 
-- **Quantidade e tamanho**: Até 30 músicas por chamada de parada (`size`), 100 resultados por página de busca e até 200 IDs para detalhes e links ([referência](endpoints.md)).
-- **Limites de chamadas**: Sem limite publicado; o script limita a 8 chamadas simultâneas.
+- **Quantidade e tamanho**: Até 30 músicas por chamada de parada, 100 resultados por página de busca e até 200 IDs para detalhes e links ([referência](endpoints.md)).
+- **Limites de chamadas**: Sem limite publicado, mas cerca de 100 chamadas em poucos segundos são bloqueadas por um momento. O script faz no máximo 4 por vez e, se for bloqueado, espera e tenta de novo.
 - **Login e permissões**: Consultas somente leitura sem login; recursos de conta pessoal não estão disponíveis.
 - **Atualização dos dados**: TOP100 em tempo real por hora; diário e semanal conforme o ciclo da Melon.
 - **Recursos sem suporte**: Paradas de álbuns, datas passadas, letras, reprodução direta no DSH e dados pessoais.

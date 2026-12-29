@@ -37,54 +37,69 @@ user-invocable: false
 
 ## 도구
 
+로그인 없이 쓰는 도구는 네 개입니다.
+
 | 도구 | 하는 일 | 주요 값 |
 |---|---|---|
-| `get_music_chart` | 차트 | `chart_type` TOP_100(실시간)·DAILY·WEEKLY·HOT_TRACK_LIKE·HOT_TRACK_SEARCH·HOT_TRACK_DJ·HOT_100, `start`, `size`(최대 30), HOT_100은 `hot_100_filter` D30·D100 |
-| `search_melon_music_contents` | 곡·앨범·아티스트·영상·플레이리스트 검색 | `keyword`, `content_types`, `sort_order` POP·ACC·NEW |
-| `get_music_content_details` | 곡·앨범·아티스트 상세(발매일·장르·소개, 앨범은 디스크별 수록곡), 여러 ID 한 번에 | `content_type` song·album·artist, `content_ids`(100개씩) |
-| `get_artist_contents` | 아티스트의 곡·앨범 목록 | `content_type` songs·albums, `participation_type` A·F·LC·L·C, `sort_order` NEW·ALPHABET·POP |
-| `get_latest_music_contents` | 최신 발매 | `content_type` songs·albums·videos, `region` ALL·IN·OUT |
-| `get_genres` | 장르·세부 장르 코드 | `genre_code`(없으면 전체) |
-| `get_music_contents_by_genre` | 장르별 곡·인기곡·플레이리스트·명반 | `content_type` songs·popular_songs·playlists·masterpieces, `genre_code`, `sub_genre_code` |
-| `get_melon_curated_playlists` | 멜론이 고른 플레이리스트 | `recommend_type` today·theme (daily는 로그인 필요) |
-| `get_playlist_tracks` | 플레이리스트 수록곡 | `playlist_seq`, `limit` 100, `page` |
-| `get_song_streaming_report` | 곡의 총 재생 수·감상자 수 | `song_id`, `report_type` public |
-| `create_playback_url` | 재생 링크 | `song_ids`(200곡까지)·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
-| `get_music_content_url` | 멜론 상세 페이지 링크 | `content_type` song·album·video·dj_playlist(소문자, 가수 없음). 플레이리스트는 검색·추천 모두 `dj_playlist`. `content_id` |
+| `search_melon` | 곡·앨범·가수·영상·플레이리스트 검색 | `keyword`(필수), `content_types` song·album·artist·video·playlist(빼면 통합 검색), `sort_order` popularity·accuracy·newest, `page`, `limit` |
+| `list_melon_music` | 차트, 최신 발매, 장르, 추천 플레이리스트 | `list_type`(필수, 아래 표), `genre`, `sub_genre`, `year`, `region` all·domestic·foreign, `page`, `limit` |
+| `get_melon_details` | 상세, 가수의 곡·앨범, 수록곡, 재생 수 | `detail_type`(필수, 아래 표), `ids`(필수), `participation`, `sort_order`, `page`, `limit` |
+| `play_on_melon` | 재생 링크(`url`) | `song_ids`(200곡까지)·`album_ids`·`playlist_seqs`·`mv_id` 가운데 하나 |
 
-**ID는 모두 문자열로 넘깁니다.** `song_id`·`artist_id`·`playlist_seq`·`content_id`·`content_ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`에 숫자(`603712834`)를 넣으면 서버가 "Input should be a valid string"으로 거절합니다. 응답에 숫자로 온 ID도 `"603712834"`처럼 따옴표로 감싸 넘깁니다(2026-12-03 확인).
+`list_melon_music`의 `list_type`:
+
+| 묶음 | 값 | 함께 넣을 것 |
+|---|---|---|
+| 차트 | `chart_top100`(실시간)·`chart_daily`·`chart_weekly`·`chart_hot100_30d`·`chart_hot100_100d`·`chart_hottrack_likes`·`chart_hottrack_search`·`chart_hottrack_dj` | 없음 |
+| 지난 차트 | `chart_year`(연간, 1964년부터)·`chart_decade`(연대) | `year` 필수. 연대는 `1990`처럼 |
+| 최신 발매 | `new_songs`·`new_albums`·`new_videos` | 곡·앨범은 `region` |
+| 추천 플레이리스트 | `curated_today`·`curated_theme` | 없음 |
+| 장르 | `genre_popular_songs`·`genre_songs`·`genre_masterpieces`·`genre_playlists` | `genre` 필수(멜론 장르 이름). 세부 장르는 `genre_songs`에만 `sub_genre` |
+
+`get_melon_details`의 `detail_type`:
+
+| 값 | 받는 것 | `ids` |
+|---|---|---|
+| `song`·`album`·`artist` | 상세. 곡은 길이·작사·작곡·편곡, 앨범은 종류·소개·수록곡, 가수는 데뷔·소개·멤버. `melon_url`이 멜론 페이지 주소 | 100개씩 |
+| `artist_songs` | 가수의 곡. `participation` all·featuring·lyricist_composer·lyricist·composer, `sort_order` newest·alphabetical·popularity | 가수 하나 |
+| `artist_albums` | 가수의 앨범. `sort_order`는 위와 같음 | 가수 하나 |
+| `dj_playlist_tracks` | 검색·추천 플레이리스트의 수록곡 | `playlist_seq` 하나 |
+| `song_stats` | 곡의 총 재생 수·감상자 수 | 곡 하나 |
+
+**ID는 모두 문자열로 넘깁니다.** `ids`·`song_ids`·`album_ids`·`playlist_seqs`·`mv_id`는 결과에 숫자로 와도 `"603712834"`처럼 따옴표로 감쌉니다. 도구가 받는 꼴이 숫자로 된 문자열입니다.
 
 ## 한도와 쪽 넘기기
 
-2026-12-03에 로그인 없이 직접 불러 잰 값입니다(서버 1.12.4). 한도를 넘는 값은 서버가 잘라 주지 않고 `validation error`로 **거절**하므로 처음부터 한도 안에서 부릅니다.
+2026-12-29에 로그인 없이 직접 불러 잰 값입니다(서버 2.3.0). `limit`이 100을 넘으면 서버가 줄여 주지 않고 **거절**하므로 처음부터 한도 안에서 부릅니다.
 
-| 도구 | 한 번에 | 더 받는 법 |
+| 부르는 것 | 한 번에 | 더 받는 법 |
 |---|---|---|
-| `get_music_chart` | `size` 30까지, `start` 1~100 | `start` 1·31·61·91로 네 번. 응답의 `count`·`total`은 무시하고 받은 곡을 셈 |
-| `search_melon_music_contents` | `limit` 100까지. 통합 검색이면 종류마다 100개 | `page` 2, 3… `total`이 1,000이고 `has_more`가 거짓이어도 다음 쪽에 새 결과가 옴. **받은 개수가 0**일 때 멈춤 |
-| `get_latest_music_contents` | `limit` 100까지 | `page`. `has_more`가 거짓이어도 계속 옴. 받은 개수가 0일 때 멈춤 |
-| `get_artist_contents` | `limit` 100까지 | `page`. `total`이 전체 수(예: 아이유 곡 203) |
-| `get_music_contents_by_genre` | `limit` 100까지. `popular_songs`는 50곡까지만 | `page`. `songs`는 10쪽(1,000곡)에서 끝, `total`은 -1 |
-| `get_playlist_tracks` | `limit` 100까지 | `page`. `total`은 그 쪽에 온 곡 수일 뿐이라 전체 곡 수는 목록의 `song_count`를 씀 |
-| `get_music_content_details` | ID 200개까지 확인. 100개씩 묶어 부름 | — |
-| `create_playback_url` | 곡 200개까지 한 링크로 확인 | — |
-| `get_song_streaming_report` | 곡 1개 | 곡마다 부름 |
+| 차트(`chart_…`) | 30곡. `limit` 100을 넣어도 30곡만 옴 | `page` 1·2·3·4로 네 번(4쪽이 91~100위). 5쪽은 거절. 받은 곡을 셈 |
+| `search_melon` | `limit` 100까지. 통합 검색이면 종류마다 100개 | `page` 2, 3… `total`이 1,000이고 `has_more`가 거짓이어도 다음 쪽에 결과가 옴. **받은 개수가 0**일 때 멈춤 |
+| 최신 발매(`new_…`) | `limit` 100까지 | `page`. `has_more`가 거짓이어도 계속 옴. 받은 개수가 0일 때 멈춤 |
+| `artist_songs`·`artist_albums` | `limit` 100까지 | `page`. `total`이 대략의 전체 수(정렬에 따라 조금 다름) |
+| `genre_songs`·`genre_masterpieces` | `limit` 100까지 | `page`. `genre_songs`는 10쪽(1,000곡)에서 끝 |
+| `genre_popular_songs`·`genre_playlists` | 50곡·100개가 전부 | 없음 |
+| `dj_playlist_tracks` | `limit` 100까지 | `page`. `total`은 그 쪽에 온 곡 수일 뿐이라 전체 곡 수는 목록의 `song_count`를 씀 |
+| `song`·`album`·`artist` 상세 | 곡 200개·앨범 100개까지 확인. 100개씩 묶어 부름 | — |
+| `play_on_melon` | 곡 200개까지 한 링크로 확인 | — |
+| `song_stats` | 곡 1개 | 곡마다 부름 |
 
-- 세부 장르 코드는 `get_genres`(`genre_code`)가 준 것만 씁니다. 없는 코드(예: `GN0101`)는 오류 없이 무시되어 큰 장르 결과가 그대로 옵니다.
-- `get_melon_curated_playlists`의 `include_songs`는 쓰지 않습니다. 로그인 없이는 수록곡이 빈 목록으로 옵니다. 수록곡은 `get_playlist_tracks`로 받습니다.
-- 호출 한도는 공개되지 않았습니다. 460번을 연달아(동시에 50개씩, 초당 약 340번) 불러도 막히지 않았지만, 같은 것을 되풀이해 부르지 않습니다. 스크립트는 동시에 8개까지만 부릅니다.
+- **짧은 사이에 100번쯤 부르면 막힙니다**(`429 Too Many Requests`). 공개된 한도는 없고, 2026-12-29에 4초 동안 100번을 부른 뒤 막혔습니다. 막히면 10초쯤 쉬었다가 이어 부릅니다. 같은 것을 되풀이해 부르지 않습니다. 스크립트는 동시에 4개까지만 부르고, 막히면 스스로 쉬었다가 다시 부릅니다.
+- 세부 장르(`sub_genre`)는 정확한 이름만 받습니다(`발라드 90'` 또는 `90'`). 틀리면 오류 글의 "선택지"에 그 장르의 세부 장르가 모두 적혀 옵니다.
+- 상세에 없는 ID가 섞이면 나머지는 그대로 오고 `errors`에 그 ID가 적힙니다.
 
 ## 상황별 순서
 
-1. **차트 보기**: `get_music_chart`. 한 번에 30곡이므로 100위까지는 `start` 1·31·61·91로 네 번 부르고 합칩니다. 10위까지만이면 `size` 10으로 한 번.
-2. **"<가수> 몇 위야"**: 검색으로 아티스트 이름 표기(예: `태연 (TAEYEON)`)를 확인하고, TOP_100을 100위까지 모아 그 가수 곡을 모두 고릅니다. 없으면 HOT_100(`hot_100_filter` D100, 발매 100일 이내)도 같은 방법으로 봅니다. 두 차트 모두 없으면 "지금 두 차트 100위 안에 없다"고 말합니다. 앨범 순위 차트는 없습니다.
-3. **새 앨범·컴백**: `search_melon_music_contents`(ARTIST)로 `artist_id` → `get_artist_contents`(albums, NEW). 수록곡이나 발매일이 더 필요하면 `get_music_content_details`.
-4. **신곡 반응**: HOT_100(D30)에서 그 곡을 찾고 전 순위(`past_rank`)와 비교합니다. 실시간 TOP_100도 함께 보면 좋습니다.
-5. **누적 인기**: 곡 검색으로 `song_id` → `get_song_streaming_report`(public). 큰 수는 "약 2억 3,625만 번"처럼 읽기 쉽게 씁니다.
-6. **참여곡**: `get_artist_contents`(songs, `participation_type` LC=작사·작곡, L=작사, C=작곡, F=피처링, `sort_order` POP).
-7. **장르**: `get_genres`로 코드(예: GN0100 발라드)를 확인하고 `get_music_contents_by_genre`.
-8. **분위기·상황 플레이리스트**: `search_melon_music_contents`(PLAYLIST, 짧은 낱말 예: "드라이브") 또는 `get_melon_curated_playlists` → `get_playlist_tracks`.
-9. **바로 듣기**: `create_playback_url`에 ID 하나 종류만 넣습니다. 링크를 열면 멜론에서 재생됩니다.
+1. **차트 보기**: `list_melon_music`(`chart_top100` 등). 한 번에 30곡이므로 100위까지는 `page` 1·2·3·4로 네 번 부르고 합칩니다. 10위까지만이면 `limit` 10으로 한 번.
+2. **"<가수> 몇 위야"**: 검색으로 가수 이름 표기(예: `태연 (TAEYEON)`)를 확인하고, `chart_top100`을 100위까지 모아 그 가수 곡을 모두 고릅니다. 없으면 `chart_hot100_100d`(발매 100일 이내)도 같은 방법으로 봅니다. 두 차트 모두 없으면 "지금 두 차트 100위 안에 없다"고 말합니다. 앨범 순위 차트는 없습니다.
+3. **새 앨범·컴백**: `search_melon`(artist)으로 `artist_id` → `get_melon_details`(`artist_albums`, newest). 종류나 수록곡이 필요하면 `get_melon_details`(`album`).
+4. **신곡 반응**: `chart_hot100_30d`에서 그 곡을 찾고 `rank_change`로 오름내림을 봅니다. 실시간 TOP100도 함께 보면 좋습니다.
+5. **누적 인기**: 곡 검색으로 `song_id` → `get_melon_details`(`song_stats`). 큰 수는 "약 2억 3,625만 번"처럼 읽기 쉽게 씁니다.
+6. **참여곡**: `get_melon_details`(`artist_songs`, `participation` lyricist_composer=작사·작곡, lyricist=작사, composer=작곡, featuring=피처링, `sort_order` popularity).
+7. **장르**: `list_melon_music`(`genre_popular_songs` 등)에 `genre`를 멜론 장르 이름(예: `발라드`)으로 넣습니다.
+8. **분위기·상황 플레이리스트**: `search_melon`(playlist, 짧은 낱말 예: "드라이브") 또는 `list_melon_music`(`curated_today`·`curated_theme`) → `get_melon_details`(`dj_playlist_tracks`).
+9. **바로 듣기**: `play_on_melon`에 한 종류의 ID만 넣습니다. 링크를 열면 멜론에서 재생됩니다.
 10. **파일로 저장**: 모든 답은 "결과 파일"대로 `멜론/`에 `.md`·`.csv`·`.txt` 세 파일로 첫 답부터 남기고 `present`로 건넵니다. 차트는 아래 스크립트의 `--out`이 세 파일을 함께 만듭니다.
 
 ## 답하는 법
@@ -117,7 +132,7 @@ user-invocable: false
 |---|---|---|
 | 날짜 | `YYYY-MM-DD` | `20261103` → `2026-11-03` |
 | 길이 | `분:초` | `191` → `3:11` |
-| 순위 변동 | 오르면 `▲n`, 내리면 `▼n`, 같으면 `–`, 전 순위가 없으면 `NEW` | `past_rank` 21, 지금 23 → `▼2` |
+| 순위 변동 | 오르면 `▲n`, 내리면 `▼n`, 같으면 `–`, 새로 들어오면 `NEW`. 핫트랙·연간·연대는 `—` | `rank_change` `+2` → `▲2`, 칸이 없으면 → `–` |
 | 큰 수 | 표 칸은 쉼표 숫자, 읽기 칸·수치 줄은 만 단위 | `236,250,000` / `약 2억 3,625만` |
 | 가수 | 멜론 표기 그대로(영어·한국어 병기 유지) | `RESCENE (리센느)` |
 | 빈 값 | `—` | 작사 정보 없음 → `—` |
@@ -128,9 +143,9 @@ user-invocable: false
 
 링크:
 
-곡·앨범·플레이리스트 주소는 `get_music_content_url`, 재생 주소는 `create_playback_url`이 돌려준 것과 같은 꼴이라(2026-12-03 확인), 표의 줄마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수 페이지는 도구가 없어 멜론 공개 페이지 꼴을 씁니다(같은 날 열리는 것 확인).
+곡·앨범·플레이리스트 주소는 `get_melon_details`의 `melon_url`, 재생 주소는 `play_on_melon`이 돌려준 것과 같은 꼴이라(2026-12-29 확인), 표의 줄마다 도구를 부르지 않고 ID만 바꿔 넣습니다. 가수의 `melon_url`은 소식 쪽(`timeline.htm`)이라 소개가 있는 상세 쪽 꼴을 씁니다(둘 다 열리는 것 확인).
 
-플레이리스트는 검색으로 찾은 것이든 멜론 추천이든 `dj_playlist` 꼴만 씁니다. `general_playlist`가 돌려주는 주소(`mymusic/playlist/…`)는 '내가 만든 플레이리스트' 보기라 남의·추천 플레이리스트에서는 오류 쪽(`mymusiccommon_exception`)으로 넘어갑니다(2026-12-03, 추천·검색 플레이리스트 6개 모두 확인).
+플레이리스트는 검색으로 찾은 것이든 멜론 추천이든 `dj_playlist_tracks`가 돌려준 꼴만 씁니다. `user_playlist_tracks`가 돌려주는 주소(`mymusic/playlist/…`)는 '내가 만든 플레이리스트' 보기라 남의·추천 플레이리스트에서는 오류 쪽(`mymusiccommon_exception`)으로 넘어갑니다.
 
 이 표에 없는 꼴의 링크를 처음 쓸 때는 도구가 준 주소라도 하나를 먼저 열어 보고, 열린 꼴만 나머지 줄에 씁니다. 결과 파일을 건네기 전에는 아래 "결과 파일"의 링크 점검을 돌립니다.
 
@@ -142,7 +157,7 @@ user-invocable: false
 | 플레이리스트 상세 | `https://www.melon.com/mymusic/dj/mymusicdjplaylistview_inform.htm?plylstSeq={playlist_seq}` |
 | 곡 재생 | `https://m2.melon.com/link/play?cid={song_id}&ctype=1&menuid=1000003249&launchedby=&t_src=unknown&t_ch=earned_mcp&t_obj=play%2Fcid%3D{song_id}%2Fctype%3D1` |
 
-여러 곡을 한 번에 재생하는 링크는 `create_playback_url`을 한 번 불러 받습니다(`song_ids`에 ID를 문자열로). 링크 글자에 `|`·`[`·`]`가 있으면 앞에 `\`를 붙여 표가 깨지지 않게 합니다.
+여러 곡을 한 번에 재생하는 링크는 `play_on_melon`을 한 번 불러 받습니다(`song_ids`에 ID를 문자열로). 링크 글자에 `|`·`[`·`]`가 있으면 앞에 `\`를 붙여 표가 깨지지 않게 합니다.
 
 결과가 없을 때의 틀:
 
@@ -195,32 +210,37 @@ user-invocable: false
 
 ## 스크립트
 
-차트 명령(`/melon:chart`)의 기본 길입니다. 셸을 쓸 수 있으면 이 스크립트가 차트 네 번, 곡 상세 100곡씩, 앨범 상세 100장씩, 재생 통계 곡마다를 한 일꾼 무리(동시에 8개)로 불러 표·요약·링크를 정확히 만들고 세 파일을 저장합니다. 100곡이면 3~5초입니다(2026-12-03 측정). 파이썬 표준 라이브러리만 씁니다.
+차트 명령(`/melon:chart`)의 기본 길입니다. 셸을 쓸 수 있으면 이 스크립트가 차트 네 번, 곡 상세 100곡씩, 앨범 상세 100장씩, 재생 통계 곡마다를 동시에 4개까지 불러 표·요약·링크를 정확히 만들고 세 파일을 저장합니다. 100곡이면 15초쯤입니다(2026-12-29 측정). 100곡 차트를 이어서 또 만들면 호출이 막혀 1분 가까이 걸리고, 끝내 못 받은 재생 수는 `—`로 두고 몇 곡인지 표 아래에 적습니다. 파이썬 표준 라이브러리만 씁니다.
 
 ```bash
 python3 scripts/melon_top100.py                       # 실시간 TOP100 답 틀(요약 + 12칸 표, 링크 포함)
 python3 scripts/melon_top100.py --out                 # 대화용 답(1~20위) + 멜론/YYYYMMDD-HHMM_차트-top100.md·.csv·.txt(100곡 전부)
-python3 scripts/melon_top100.py --chart HOT_100       # 발매 30일 이내 곡 차트
+python3 scripts/melon_top100.py --chart hot100        # 발매 30일 이내 곡 차트(--days 100이면 100일)
+python3 scripts/melon_top100.py --chart year --year 2015   # 2015년 연간 차트(연대는 --chart decade --year 1990)
 python3 scripts/melon_top100.py --artist 태연 --out    # 그 가수 곡만, 세 파일
-python3 scripts/melon_top100.py --quick               # 작사·작곡·앨범 종류·재생 수 없이 빠르게
+python3 scripts/melon_top100.py --quick               # 길이·작사·작곡·앨범 종류·재생 수 없이 빠르게
 python3 scripts/melon_top100.py --format json         # 기계용(상세 칸 포함)
 ```
 
-`--chart`는 TOP_100·DAILY·WEEKLY·HOT_TRACK_LIKE·HOT_TRACK_SEARCH·HOT_TRACK_DJ·HOT_100입니다. 스크립트를 고치면 `python3 -m unittest discover -s tests`를 돌립니다.
+`--chart`는 `/melon:chart` 낱말과 같은 top100·daily·weekly·hot100·like·search·dj·year·decade입니다. 스크립트를 고치면 `python3 -m unittest discover -s tests`를 돌립니다.
 
 ## 제한 사항
 
-- **수량·크기**: 차트는 한 번에 30곡까지 옵니다. 응답 머리의 `count: 100`은 실제 곡 수가 아니므로 받은 곡을 세고, 100위까지는 네 번 부릅니다. 검색·목록은 `limit` 최대 100입니다.
-- **호출 제한**: 공개된 호출 한도는 없습니다. 2026-12-03 시험에서 460번 연속 호출도 막히지 않았습니다. 그래도 같은 것을 되풀이해 부르지 않습니다. 같은 차트를 짧은 시간에 되풀이해 부르지 말고 한 번 받은 결과를 씁니다.
-- **로그인·권한**: 조회 도구 12개는 로그인 없이 씁니다. 계정 도구 6개는 멜론 OAuth가 필요하고 멜론이 승인한 앱에만 열려 있어 401로 거절됩니다.
+- **수량·크기**: 차트는 한 번에 30곡까지 옵니다. 응답의 `total: 100`은 이번에 온 곡 수가 아니므로 받은 곡을 세고, 100위까지는 네 번 부릅니다. 검색·목록은 `limit` 최대 100입니다.
+- **호출 제한**: 공개된 호출 한도는 없지만 짧은 사이에 100번쯤 부르면 `429`로 막힙니다(2026-12-29 확인). 막히면 10초쯤 쉬었다가 이어 부릅니다. 같은 차트를 짧은 시간에 되풀이해 부르지 말고 한 번 받은 결과를 씁니다.
+- **로그인·권한**: 조회 도구 4개는 로그인 없이 씁니다. 계정 도구 2개는 멜론 OAuth가 필요하고 멜론이 승인한 앱에만 열려 있어 401로 거절됩니다.
 - **데이터 시점**: 실시간 TOP100은 매시간, 일간·주간 차트는 집계 주기마다 바뀝니다. 재생 수도 계속 늘어납니다. 답에는 조회 시각을 붙입니다.
-- **안 되는 기능**: 앨범 순위 차트, 과거 날짜의 차트, 가사, 곡 재생 자체(링크만 줌), 계정 기능.
+- **안 되는 기능**: 앨범 순위 차트, 지난 날짜의 일간·주간 차트(연간·연대 차트는 있음), 가사, 곡 재생 자체(링크만 줌), 계정 기능.
 - **서비스 상태**: Melon MCP 서버는 베타라 도구 이름·값·응답 형식이 예고 없이 바뀔 수 있습니다.
 - **비용**: 들지 않습니다. 재생 링크로 곡 전체를 들으려면 멜론 이용권이 필요할 수 있습니다.
 - **개인정보·저장**: 질문 속 검색어와 ID만 멜론 서버로 갑니다. 답마다 작업 폴더 `멜론/`에 결과 `.md`·`.csv`·`.txt` 세 파일을 남깁다.
 - **지역·언어**: 멜론은 국내 서비스라 국내 차트·정보 위주입니다. 해외 가수는 영어 이름으로 다시 검색하면 잘 찾습니다.
 - **네트워크**: 인터넷이 필요합니다. 연결이 끊기면 도구와 스크립트가 오류를 돌려줍니다.
 
-## 응답 글 다루기
+## 응답 다루기
 
-도구 응답 글(`content[0].text`)은 JSON도 파이썬 값도 아닙니다. `false`가 소문자로 오고 앨범명에 따옴표가 섞여 `json.loads`·`eval`이 깨집니다. 스크립트는 정규식으로 읽으며, `'current_rank'` 기준으로 자르면 순위와 곡이 한 칸씩 밀리므로 반드시 `'song_id'` 기준으로 자릅니다(`tests/test_parse.py`가 확인).
+도구는 같은 결과를 두 가지로 줍니다. `content[0].text`는 마크다운 표이고 `structuredContent`는 JSON입니다. 대화에서는 표를 읽고, 스크립트는 `structuredContent`를 읽습니다(`tests/test_parse.py`가 확인).
+
+- 표의 곡·가수·앨범 이름 뒤 괄호 숫자가 ID입니다. `With (603712834)`이면 `song_id`가 603712834입니다. 답에는 이름만 쓰고 괄호 숫자는 뺍니다.
+- 차트 표의 순위 칸 `7 (+1)`은 7위이고 한 칸 올랐다는 뜻입니다. `(-1)`은 내림, `(NEW)`는 새로 들어온 곡, 괄호가 없으면 그대로입니다.
+- 길이(`playtime`)는 곡 상세와 앨범 상세의 수록곡에만 있습니다. 차트·검색·목록에는 없습니다.

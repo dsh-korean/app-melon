@@ -13,7 +13,7 @@ Not an official Melon or DeepSeek plugin.
 
 ## Commands
 
-- `/melon:chart [chart] [range|artist|song]` — Realtime (`top100`), `daily`, `weekly`, `hot100`, or Hot Track charts.
+- `/melon:chart [chart] [range|artist|song]` — Realtime (`top100`), `daily`, `weekly`, `hot100`, or Hot Track charts, plus `year 2015` and `decade 1990`.
 - `/melon:search [type] <query>` — Search songs, albums, artists, videos, or playlists.
 - `/melon:info [type] <name>` — Release date, genre, duration, lyricist/composer/arranger credits, tracklists, or artist bio.
 - `/melon:artist <artist> [view]` — Profile, top songs, albums, or songs where the artist wrote lyrics, composed, or featured.
@@ -30,11 +30,11 @@ Enabling the plugin provides the **melon-music** skill automatically (`SKILL.md`
 
 ## Limitations
 
-- **Quantity & size**: Chart calls return up to 30 songs per call (`size`); full TOP100 queries fetch ranks 1, 31, 61, and 91 across four calls. Search/list calls accept `limit` up to 100 per page. Verified up to 200 IDs for `get_music_content_details` and `create_playback_url` ([endpoints](endpoints.md)).
-- **Rate limits**: No published rate limit, though rapid bursts are throttled in scripts (8 concurrent calls) to avoid blocks.
+- **Quantity & size**: Chart calls return 30 songs per page; a full TOP100 takes four pages. Search and list calls accept `limit` up to 100 per page. Verified up to 200 song IDs for `get_melon_details` and `play_on_melon` ([endpoints](endpoints.md)).
+- **Rate limits**: No published rate limit, but about 100 calls in a few seconds are briefly blocked. The chart script makes 4 calls at a time, then waits and retries when blocked. Building several 100-song charts in a row can take about a minute each and may leave a few play counts empty.
 - **Login & permissions**: Read-only lookups require no key or login. Personal account features (likes, my playlists, recent/most-played, personal play counts, DJ Malrang recommendations) require Melon OAuth for approved apps only and are not supported.
 - **Data freshness**: Realtime TOP100 updates hourly; daily/weekly charts update per Melon's schedule. Citations include chart name and lookup time.
-- **Unsupported features**: Album charts, historical charts for past dates, lyrics, direct audio streaming inside DSH (links open Melon), and account-linked features.
+- **Unsupported features**: Album charts, daily or weekly charts for past dates (yearly and decade charts work), lyrics, direct audio streaming inside DSH (links open Melon), and account-linked features.
 - **Service status**: Melon MCP server is in beta; tool names or schemas may change without notice.
 - **Cost**: Free to use. Full-track playback in Melon may require a Melon subscription.
 - **Privacy & storage**: Only query terms and Melon IDs are sent to Melon's MCP server. Saved result files (`.md`, `.csv`, `.txt`) stay under `멜론/` inside your workspace folder unless disabled. The plugin stores no separate config folder.

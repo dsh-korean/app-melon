@@ -24,9 +24,9 @@
 
 ## 순서
 
-1. `search_melon_music_contents`를 종류에 맞는 `content_types`(SONG·ALBUM·PLAYLIST·VIDEO)로 부르고 하나를 고릅니다.
-2. `create_playback_url`에 고른 종류의 ID 하나만 넣습니다: 곡은 `song_ids`, 앨범은 `album_ids`, 플레이리스트는 `playlist_seqs`, 영상은 `mv_id`. 종류를 섞지 않습니다.
-3. 곡·앨범·영상은 `get_music_content_url`(`content_type` song·album·video, 소문자, `content_id`)로 상세 페이지 링크도 만듭니다. 가수 페이지는 이 도구에 없으므로 SKILL.md "링크"의 가수 상세 꼴을 씁니다.
+1. `search_melon`을 종류에 맞는 `content_types`(song·album·playlist·video)로 부르고 하나를 고릅니다.
+2. `play_on_melon`에 고른 종류의 ID 하나만 넣습니다: 곡은 `song_ids`, 앨범은 `album_ids`, 플레이리스트는 `playlist_seqs`, 영상은 `mv_id`. 종류를 섞지 않습니다.
+3. 상세 페이지 링크는 도구를 더 부르지 않고 SKILL.md "링크" 꼴에 ID를 넣어 만듭니다. 영상은 `play_on_melon`(`mv_id`)이 돌려준 주소가 곧 영상 페이지입니다.
 
 ## 답 틀
 
@@ -38,15 +38,15 @@ SKILL.md "답하는 법"의 공통 규칙을 따릅니다.
 
 | 링크 | 주소 |
 |---|---|
-| 멜론에서 재생 | {create_playback_url 결과} |
-| 멜론 페이지 | {get_music_content_url 결과, 없으면 —} |
+| 멜론에서 재생 | {play_on_melon의 url} |
+| 멜론 페이지 | {상세 페이지 링크, 영상이면 —} |
 
 다음: `/melon:info {이름} {가수}` · `/melon:plays {이름} {가수}`
 파일: [{md 이름}](<{md 경로}>) · [{csv 이름}](<{csv 경로}>) · [{txt 이름}](<{txt 경로}>)
 ```
 
-- "멜론 페이지" 칸: 곡 `song`, 앨범 `album`, 영상 `video`(`mv_id`), 플레이리스트는 검색·추천 모두 `dj_playlist`로 `get_music_content_url`을 부릅니다(`general_playlist` 주소는 남의 플레이리스트에서 오류 쪽으로 넘어감). 가수는 SKILL.md "링크"의 가수 상세 꼴을 씁니다.
-- 수치 줄의 둘째 칸은 곡이면 앨범 이름, 앨범·플레이리스트면 곡 수, 영상이면 길이입니다.
+- "멜론 페이지" 칸: 곡·앨범·가수·플레이리스트 모두 SKILL.md "링크"의 상세 꼴을 씁니다. 플레이리스트는 검색·추천 모두 `dj_playlist_tracks`의 `melon_url`과 같은 꼴입니다(`user_playlist_tracks` 주소는 남의 플레이리스트에서 오류 쪽으로 넘어감).
+- 수치 줄의 둘째 칸은 곡이면 앨범 이름, 앨범·플레이리스트면 곡 수, 영상이면 `뮤직비디오`입니다.
 
 ## 막힐 때
 

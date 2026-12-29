@@ -23,8 +23,8 @@
 
 ## 순서
 
-1. `search_melon_music_contents`(`keyword` 입력 전체, `content_types` SONG)로 곡을 찾습니다. 가수가 있으면 그 가수 곡을 고르고, 없으면 첫 곡을 고른 뒤 무엇을 골랐는지 밝힙니다.
-2. `get_song_streaming_report`(`song_id`, `report_type` public)를 부릅니다. `report_type` my는 로그인이 필요해 쓰지 않습니다.
+1. `search_melon`(`keyword` 입력 전체, `content_types` song)으로 곡을 찾습니다. 가수가 있으면 그 가수 곡을 고르고, 없으면 첫 곡을 고른 뒤 무엇을 골랐는지 밝힙니다.
+2. `get_melon_details`(`detail_type` song_stats, `ids` [song_id])를 부릅니다. 한 번에 한 곡만 받습니다.
 
 ## 답 틀
 

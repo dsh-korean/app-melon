@@ -11,7 +11,7 @@
 | 칸 | 쓸 수 있는 값 | 없으면 |
 |---|---|---|
 | 가수 | 가수 이름 | 반드시 있어야 함 |
-| 보기(맨 끝) | `곡`·`인기곡` → songs, POP / `최신곡` → songs, NEW / `앨범` → albums, NEW / `작사` → L / `작곡` → C / `작사작곡`·`작사·작곡` → LC / `피처링` → F / `참여` → A | 한눈에 보기(아래) |
+| 보기(맨 끝) | `곡`·`인기곡` → artist_songs, popularity / `최신곡` → artist_songs, newest / `앨범` → artist_albums, newest / `작사` → lyricist / `작곡` → composer / `작사작곡`·`작사·작곡` → lyricist_composer / `피처링` → featuring / `참여` → all | 한눈에 보기(아래) |
 
 ## 예
 
@@ -28,13 +28,14 @@
 
 ## 순서
 
-1. `search_melon_music_contents`(`keyword` 가수, `content_types` ARTIST)로 `artist_id`와 이름 표기를 얻습니다. 동명이인이 있으면 인기순 첫 번째를 고르고 무엇을 골랐는지 밝힙니다.
-2. 보기에 따라 `get_artist_contents`를 부릅니다.
-   - 곡: `content_type` songs, `sort_order` POP(최신곡이면 NEW), `limit` 30
-   - 앨범: `content_type` albums, `sort_order` NEW, `limit` 100
-   - 참여곡: `content_type` songs, `participation_type` L·C·LC·F·A, `sort_order` POP
-   - 보기 뒤에 `전체`를 붙이거나(예: `태연 곡 전체`) 모두 보여 달라고 하면 `limit` 100에 `page` 2·3…으로 응답의 `total`만큼 받습니다(아이유 곡 203개는 세 번). 대화 표는 30줄까지, 파일에는 모두 넣습니다.
-3. 보기가 없으면 `get_music_content_details`(artist)로 소개를, `get_artist_contents`(songs, POP, `limit` 10)와 (albums, NEW, `limit` 5)를 함께 가져옵니다.
+1. `search_melon`(`keyword` 가수, `content_types` artist)으로 `artist_id`와 이름 표기를 얻습니다. 동명이인이 있으면 인기순 첫 번째를 고르고 무엇을 골랐는지 밝힙니다.
+2. 보기에 따라 `get_melon_details`를 `ids` [artist_id]로 부릅니다.
+   - 곡: `detail_type` artist_songs, `sort_order` popularity(최신곡이면 newest), `limit` 30
+   - 앨범: `detail_type` artist_albums, `sort_order` newest, `limit` 100
+   - 참여곡: `detail_type` artist_songs, `participation` lyricist·composer·lyricist_composer·featuring·all, `sort_order` popularity
+   - 보기 뒤에 `전체`를 붙이거나(예: `태연 곡 전체`) 모두 보여 달라고 하면 `limit` 100에 `page` 2·3…으로 받은 개수가 0이 될 때까지 받습니다(아이유 곡 203개는 세 번). 대화 표는 30줄까지, 파일에는 모두 넣습니다.
+3. 보기가 없으면 `get_melon_details`(artist)로 소개를, (artist_songs, popularity, `limit` 10)와 (artist_albums, newest, `limit` 5)를 함께 가져옵니다.
+4. 앨범 목록에는 종류(정규·EP·싱글)가 없습니다. 표에 보일 앨범의 ID를 모아 `get_melon_details`(album)를 한 번 더 불러 `type`을 채웁니다. 곡 길이도 목록에 없으므로 `get_melon_details`(song)에 곡 ID를 모아 한 번에 받습니다.
 
 ## 답 틀
 
